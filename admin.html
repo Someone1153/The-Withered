@@ -38,12 +38,12 @@
                     </div>
                 </header>
 
-                <section class="admin-resumo-grid" aria-label="Resumo de formulários">
+                <section id="admin-resumo-superior" class="admin-resumo-grid" aria-label="Resumo de formulários">
                     <article class="admin-resumo-card">
                         <span class="admin-resumo-icone admin-resumo-players" aria-hidden="true">♟</span>
                         <div>
                             <strong id="resumo-players">0</strong>
-                            <span>Formulários de Players</span>
+                            <span id="resumo-players-label">Formulários de Players</span>
                         </div>
                         <span class="admin-resumo-sparkline" aria-hidden="true"></span>
                     </article>
@@ -51,7 +51,7 @@
                         <span class="admin-resumo-icone admin-resumo-staff" aria-hidden="true">▣</span>
                         <div>
                             <strong id="resumo-staff">0</strong>
-                            <span>Formulários de Staff</span>
+                            <span id="resumo-staff-label">Formulários de Staff</span>
                         </div>
                         <span class="admin-resumo-sparkline" aria-hidden="true"></span>
                     </article>
@@ -59,7 +59,7 @@
                         <span class="admin-resumo-icone admin-resumo-criancas" aria-hidden="true">☻</span>
                         <div>
                             <strong id="resumo-criancas">0</strong>
-                            <span>Formulários de Crianças</span>
+                            <span id="resumo-criancas-label">Formulários de Crianças</span>
                         </div>
                         <span class="admin-resumo-sparkline" aria-hidden="true"></span>
                     </article>
@@ -275,6 +275,10 @@
             const formularios = document.getElementById('colunas-formularios');
             const usuarios = document.getElementById('painel-usuarios-admin');
             const lixeira = document.getElementById('painel-lixeira-admin');
+            const resumoSuperior = document.getElementById('admin-resumo-superior');
+            const periodoControl = document.querySelector('.admin-cabecalho-acoes');
+            const periodoSelect = document.getElementByById('admin-periodo');
+            const botaoAtualizar = document.getElementById('botao-atualizar-admin');
             const menuUsuarios = document.getElementById('menu-usuarios-admin');
             const menuFormularios = document.getElementById('menu-formularios-admin');
             const menuLixeira = document.getElementById('menu-lixeira-admin');
@@ -283,6 +287,8 @@
                 formularios.style.display = 'none';
                 usuarios.style.display = 'block';
                 lixeira.style.display = 'none';
+                if (resumoSuperior) resumoSuperior.style.display = 'none';
+                if (periodoControl) periodoControl.style.display = 'none';
                 menuUsuarios.classList.add('ativo');
                 menuFormularios.classList.remove('ativo');
                 menuLixeira.classList.remove('ativo');
@@ -294,9 +300,16 @@
                 formularios.style.display = 'none';
                 usuarios.style.display = 'none';
                 lixeira.style.display = 'block';
+                if (resumoSuperior) resumoSuperior.style.display = 'grid';
+                if (periodoControl) periodoControl.style.display = 'flex';
+                if (periodoSelect) periodoSelect.closest('.admin-periodo-controle').style.display = 'none';
+                if (botaoAtualizar) botaoAtualizar.style.display = 'none';
                 menuUsuarios.classList.remove('ativo');
                 menuFormularios.classList.remove('ativo');
                 menuLixeira.classList.add('ativo');
+                document.getElementById('resumo-players-label').textContent = 'Players na lixeira';
+                document.getElementById('resumo-staff-label').textContent = 'Staff na lixeira';
+                document.getElementById('resumo-criancas-label').textContent = 'Crianças na lixeira';
                 carregarLixeiraAdmin();
                 return;
             }
@@ -304,6 +317,13 @@
             formularios.style.display = 'flex';
             usuarios.style.display = 'none';
             lixeira.style.display = 'none';
+            if (resumoSuperior) resumoSuperior.style.display = 'grid';
+            if (periodoControl) periodoControl.style.display = 'flex';
+            if (periodoSelect) periodoSelect.closest('.admin-periodo-controle').style.display = 'flex';
+            if (botaoAtualizar) botaoAtualizar.style.display = 'inline-flex';
+            document.getElementById('resumo-players-label').textContent = 'Formulários de Players';
+            document.getElementById('resumo-staff-label').textContent = 'Formulários de Staff';
+            document.getElementById('resumo-criancas-label').textContent = 'Formulários de Crianças';
             menuUsuarios.classList.remove('ativo');
             menuFormularios.classList.add('ativo');
             menuLixeira.classList.remove('ativo');
@@ -990,9 +1010,17 @@
             }
 
             if (itens.length === 0) {
+                document.getElementById('resumo-players').textContent = '0';
+                document.getElementById('resumo-staff').textContent = '0';
+                document.getElementById('resumo-criancas').textContent = '0';
                 container.innerHTML = '<p class="texto-vazio">A lixeira está vazia.</p>';
                 return;
             }
+
+            const contarTipoLixeira = tableName => itens.filter(item => item.source_table === tableName).length;
+            document.getElementById('resumo-players').textContent = contarTipoLixeira('formulario_players');
+            document.getElementById('resumo-staff').textContent = contarTipoLixeira('formulario_staff');
+            document.getElementById('resumo-criancas').textContent = contarTipoLixeira('formulario_criancas');
 
             window.__lixeiraItensAdmin = itens;
             container.innerHTML = itens.map((item, index) => {
