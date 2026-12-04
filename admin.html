@@ -12,6 +12,7 @@
             <a href="home.html" class="item-menu">Voltar ao Painel</a>
             <a href="#" id="menu-formularios-admin" class="item-menu ativo" onclick="alternarPainelAdmin('formularios')">Formulários Feitos</a>
             <a href="#" id="menu-usuarios-admin" class="item-menu" onclick="alternarPainelAdmin('usuarios')">Usuários</a>
+            <a href="#" id="menu-lixeira-admin" class="item-menu" onclick="alternarPainelAdmin('lixeira')">Lixeira</a>
         </aside>
         
         <main class="conteudo-painel">
@@ -131,6 +132,19 @@
                     </div>
                 </section>
 
+                <section id="painel-lixeira-admin" class="painel-lixeira-admin" style="display: none;">
+                    <div class="painel-lixeira-cabecalho">
+                        <div>
+                            <h2>Lixeira</h2>
+                            <p>Formulários excluídos são removidos automaticamente após 15 dias.</p>
+                        </div>
+                        <button type="button" class="admin-enviar-finais-btn" onclick="carregarLixeiraAdmin()">Atualizar</button>
+                    </div>
+                    <div id="lista-lixeira-admin" class="lista-lixeira-admin">
+                        <p class="admin-loading">Carregando lixeira...</p>
+                    </div>
+                </section>
+
                 <div id="modal-admin-form" class="modal-formulario">
                      <button type="button" class="modal-close-outside" onclick="fecharModalAdmin()">×</button>
                      <div id="admin-status-flutuante" class="admin-status-flutuante">Em análise</div>
@@ -163,6 +177,7 @@
         const supabaseClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
         const admins = ["780382546542198816"];
         const PRESENCA_TABELA = 'usuarios_site';
+        const LIXEIRA_TABELA = 'formulario_lixeira';
         const formularioTipos = {
             Players: 'players',
             Staff: 'staff',
@@ -224,22 +239,39 @@
         window.alternarPainelAdmin = function(painel) {
             const formularios = document.getElementById('colunas-formularios');
             const usuarios = document.getElementById('painel-usuarios-admin');
+            const lixeira = document.getElementById('painel-lixeira-admin');
             const menuUsuarios = document.getElementById('menu-usuarios-admin');
             const menuFormularios = document.getElementById('menu-formularios-admin');
+            const menuLixeira = document.getElementById('menu-lixeira-admin');
 
             if (painel === 'usuarios') {
                 formularios.style.display = 'none';
                 usuarios.style.display = 'block';
+                lixeira.style.display = 'none';
                 menuUsuarios.classList.add('ativo');
                 menuFormularios.classList.remove('ativo');
+                menuLixeira.classList.remove('ativo');
                 carregarUsuariosAdmin();
+                return;
+            }
+
+            if (painel === 'lixeira') {
+                formularios.style.display = 'none';
+                usuarios.style.display = 'none';
+                lixeira.style.display = 'block';
+                menuUsuarios.classList.remove('ativo');
+                menuFormularios.classList.remove('ativo');
+                menuLixeira.classList.add('ativo');
+                carregarLixeiraAdmin();
                 return;
             }
 
             formularios.style.display = 'grid';
             usuarios.style.display = 'none';
+            lixeira.style.display = 'none';
             menuUsuarios.classList.remove('ativo');
             menuFormularios.classList.add('ativo');
+            menuLixeira.classList.remove('ativo');
         };
 
         function renderUsuarioAdmin(usuario, online) {
@@ -647,6 +679,7 @@
                     <label for="admin-comentario-formulario">Comentário sobre o formulário</label>
                     <textarea id="admin-comentario-formulario" rows="8" placeholder="Escreva aqui a avaliação, orientações ou motivo da decisão..."></textarea>
                     <button type="button" id="admin-decisao-final-btn" class="btn-enviar-form">Decisão final</button>
+                    <button type="button" id="admin-excluir-formulario-btn" class="admin-excluir-formulario-btn">Excluir formulário</button>
                     <p id="admin-decisao-mensagem" class="admin-decisao-mensagem"></p>
                 </div>
             `;
@@ -661,6 +694,7 @@
             const comentario = document.getElementById('admin-comentario-formulario');
             if (comentario) comentario.value = form.comentario_admin || '';
             document.getElementById('admin-decisao-final-btn')?.addEventListener('click', () => salvarDecisaoAdmin(form));
+            document.getElementById('admin-excluir-formulario-btn')?.addEventListener('click', () => moverFormularioParaLixeira(form));
             modal.classList.add('modal-aberto');
         }
 
@@ -769,6 +803,178 @@
             if (!modal) return;
             modal.classList.remove('modal-aberto');
         }
+
+        function diasRestantesLixeira(deletedUntil) {
+            const fim = new Date(deletedUntil).getTime();
+            if (!Number.isFinite(fim)) return 15;
+            return Math.max(0, Math.ceil((fim - Date.now()) / (24 * 60 * 60 * 1000)));
+        }
+
+        window.moverFormularioParaLixeira = async function(form) {
+            if (!form?.__table || !form?.id) {
+                alert('Não foi possível identificar este formulário.');
+                return;
+            }
+            if (!confirm('Mover este formulário para a lixeira por 15 dias?')) return;
+
+            const agora = new Date();
+            const excluiEm = new Date(agora.getTime() + 15 * 24 * 60 * 60 * 1000);
+            const payload = { ...form };
+            delete payload.__table;
+
+            const { data: arquivado, error: arquivoError } = await supabaseClient
+                .from(LIXEIRA_TABELA)
+                .insert({
+                    source_table: form.__table,
+                    source_id: String(form.id),
+                    payload,
+                    deleted_at: agora.toISOString(),
+                    deleted_until: excluiEm.toISOString()
+                })
+                .select('id');
+
+            if (arquivoError) {
+                console.error('Erro ao mover formulário para a lixeira:', arquivoError);
+                alert(`Não foi possível mover para a lixeira: ${arquivoError.message}`);
+                return;
+            }
+
+            const { error: deleteError } = await supabaseClient
+                .from(form.__table)
+                .delete()
+                .eq('id', form.id);
+
+            if (deleteError) {
+                console.error('Erro ao excluir formulário da tabela original:', deleteError);
+                if (arquivado?.[0]?.id) {
+                    await supabaseClient.from(LIXEIRA_TABELA).delete().eq('id', arquivado[0].id);
+                }
+                alert(`Erro ao excluir o formulário: ${deleteError.message}`);
+                return;
+            }
+
+            window.fecharModalAdmin();
+            await carregarFormularios();
+            alert('Formulário movido para a lixeira.');
+        };
+
+        window.restaurarFormularioDaLixeira = async function(item) {
+            if (!item?.source_table || !item?.payload) {
+                alert('Não foi possível identificar o formulário arquivado.');
+                return;
+            }
+            if (!confirm('Restaurar este formulário para o painel?')) return;
+
+            const payload = { ...item.payload };
+            delete payload.__table;
+
+            const { error: restoreError } = await supabaseClient
+                .from(item.source_table)
+                .insert(payload);
+
+            if (restoreError) {
+                console.error('Erro ao restaurar formulário:', restoreError);
+                alert(`Não foi possível restaurar: ${restoreError.message}`);
+                return;
+            }
+
+            const { error: archiveError } = await supabaseClient
+                .from(LIXEIRA_TABELA)
+                .delete()
+                .eq('id', item.id);
+
+            if (archiveError) {
+                console.error('Erro ao remover formulário restaurado da lixeira:', archiveError);
+                alert(`O formulário foi restaurado, mas não pôde ser removido da lixeira: ${archiveError.message}`);
+            }
+
+            await carregarLixeiraAdmin();
+            await carregarFormularios();
+        };
+
+        window.excluirFormularioPermanentemente = async function(item) {
+            if (!item?.id) return;
+            if (!confirm('Excluir definitivamente? Esta ação não poderá ser desfeita.')) return;
+
+            const { error } = await supabaseClient
+                .from(LIXEIRA_TABELA)
+                .delete()
+                .eq('id', item.id);
+
+            if (error) {
+                console.error('Erro ao excluir formulário definitivamente:', error);
+                alert(`Não foi possível excluir definitivamente: ${error.message}`);
+                return;
+            }
+
+            await carregarLixeiraAdmin();
+        };
+
+        window.carregarLixeiraAdmin = async function() {
+            const container = document.getElementById('lista-lixeira-admin');
+            if (!container) return;
+            container.innerHTML = '<p class="admin-loading">Carregando lixeira...</p>';
+
+            const { data, error } = await supabaseClient
+                .from(LIXEIRA_TABELA)
+                .select('*')
+                .order('deleted_at', { ascending: false });
+
+            if (error) {
+                console.error('Erro ao carregar lixeira:', error);
+                container.innerHTML = `<p class="admin-error">Não foi possível carregar a lixeira: ${error.message}</p>`;
+                return;
+            }
+
+            let itens = Array.isArray(data) ? data : [];
+            const agora = Date.now();
+            const expirados = itens.filter(item => new Date(item.deleted_until).getTime() <= agora);
+
+            if (expirados.length > 0) {
+                for (const item of expirados) {
+                    await supabaseClient.from(LIXEIRA_TABELA).delete().eq('id', item.id);
+                }
+                itens = itens.filter(item => !expirados.some(expirado => expirado.id === item.id));
+            }
+
+            if (itens.length === 0) {
+                container.innerHTML = '<p class="texto-vazio">A lixeira está vazia.</p>';
+                return;
+            }
+
+            window.__lixeiraItensAdmin = itens;
+            container.innerHTML = itens.map((item, index) => {
+                const payload = item.payload || {};
+                const nome = payload.nome_apelido || payload.tag || 'Sem nome';
+                const tipo = item.source_table === 'formulario_staff'
+                    ? 'Staff'
+                    : item.source_table === 'formulario_criancas'
+                        ? 'Crianças'
+                        : 'Players';
+                const dataExclusao = formatDateTime(item.deleted_at) || 'Data não informada';
+                const dias = diasRestantesLixeira(item.deleted_until);
+                return `
+                    <article class="item-lixeira-admin">
+                        <div class="item-lixeira-info">
+                            <strong>${nome}</strong>
+                            <span>${tipo} • excluído em ${dataExclusao}</span>
+                            <small>${dias} dia(s) restante(s)</small>
+                        </div>
+                        <div class="item-lixeira-acoes">
+                            <button type="button" class="lixeira-restaurar-btn" data-index="${index}">Restaurar</button>
+                            <button type="button" class="lixeira-excluir-btn" data-index="${index}">Excluir definitivamente</button>
+                        </div>
+                    </article>
+                `;
+            }).join('');
+
+            container.querySelectorAll('.lixeira-restaurar-btn').forEach(botao => {
+                botao.addEventListener('click', () => restaurarFormularioDaLixeira(window.__lixeiraItensAdmin[Number(botao.dataset.index)]));
+            });
+            container.querySelectorAll('.lixeira-excluir-btn').forEach(botao => {
+                botao.addEventListener('click', () => excluirFormularioPermanentemente(window.__lixeiraItensAdmin[Number(botao.dataset.index)]));
+            });
+        };
 
         async function carregarFormularios() {
             const listaPlayers = document.getElementById('lista-players');

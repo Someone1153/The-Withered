@@ -2054,6 +2054,147 @@ body {
     color: #e58f8f;
 }
 
+.admin-row-nome,
+.admin-row-data,
+.admin-row-status {
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+}
+
+.admin-row-nome {
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.admin-row-data {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.25;
+}
+
+.admin-row-status {
+    max-width: 118px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: center;
+    line-height: 1.15;
+}
+
+.admin-excluir-formulario-btn {
+    width: 100%;
+    margin-top: 10px;
+    padding: 13px 20px;
+    border: 1px solid rgba(248, 113, 113, 0.48);
+    border-radius: 10px;
+    background: rgba(248, 113, 113, 0.12);
+    color: #ffcaca;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.admin-excluir-formulario-btn:hover {
+    background: rgba(248, 113, 113, 0.2);
+    border-color: rgba(248, 113, 113, 0.72);
+}
+
+.painel-lixeira-admin {
+    min-height: 75vh;
+    margin-top: 20px;
+    padding: 24px;
+    border: 1px solid rgba(109, 40, 217, 0.35);
+    border-radius: 24px;
+    background: rgba(10, 7, 16, 0.78);
+}
+
+.painel-lixeira-cabecalho {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    margin-bottom: 20px;
+}
+
+.painel-lixeira-cabecalho h2 {
+    margin: 0;
+    color: #ffffff;
+}
+
+.painel-lixeira-cabecalho p {
+    margin: 6px 0 0;
+    color: #b8b8b8;
+}
+
+.lista-lixeira-admin {
+    display: grid;
+    gap: 10px;
+}
+
+.item-lixeira-admin {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    min-width: 0;
+    padding: 14px 16px;
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.04);
+}
+
+.item-lixeira-info {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.item-lixeira-info strong,
+.item-lixeira-info span,
+.item-lixeira-info small {
+    overflow-wrap: anywhere;
+}
+
+.item-lixeira-info strong {
+    color: #ffffff;
+}
+
+.item-lixeira-info span,
+.item-lixeira-info small {
+    color: #adb4c7;
+    font-size: 0.82rem;
+}
+
+.item-lixeira-acoes {
+    display: flex;
+    gap: 8px;
+    flex: 0 0 auto;
+}
+
+.lixeira-restaurar-btn,
+.lixeira-excluir-btn {
+    min-height: 36px;
+    padding: 8px 12px;
+    border-radius: 8px;
+    font: inherit;
+    font-size: 0.78rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.lixeira-restaurar-btn {
+    border: 1px solid rgba(126, 212, 138, 0.38);
+    background: rgba(126, 212, 138, 0.12);
+    color: #b8ecc0;
+}
+
+.lixeira-excluir-btn {
+    border: 1px solid rgba(248, 113, 113, 0.38);
+    background: rgba(248, 113, 113, 0.12);
+    color: #ffcaca;
+}
+
 .admin-compact-row.admin-row-decisao-salva {
     opacity: 0.62;
     background: rgba(0, 0, 0, 0.2);
@@ -2358,12 +2499,34 @@ body {
 @media (min-width: 901px) {
     .admin-body .admin-lista-cabecalho,
     .admin-body .admin-compact-row {
-        grid-template-columns: 28px minmax(80px, 1fr) 92px 118px;
+        grid-template-columns: 28px minmax(80px, 1fr) 92px 145px;
     }
 
     .admin-body .admin-lista-cabecalho span:nth-child(3),
     .admin-body .admin-row-data {
         display: block;
+    }
+}
+
+@media (max-width: 700px) {
+    .painel-lixeira-cabecalho {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .item-lixeira-admin {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .item-lixeira-acoes {
+        width: 100%;
+        flex-wrap: wrap;
+    }
+
+    .lixeira-restaurar-btn,
+    .lixeira-excluir-btn {
+        flex: 1;
     }
 }
 
