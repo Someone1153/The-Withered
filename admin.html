@@ -531,6 +531,7 @@
                     <label for="admin-status-formulario">Escolha o status final</label>
                     <select id="admin-status-formulario">
                         <option value="Em análise" ${(form.status || 'Em análise') === 'Em análise' ? 'selected' : ''}>Em análise</option>
+                        <option value="Aguardando entrevista" ${form.status === 'Aguardando entrevista' ? 'selected' : ''}>Aguardando entrevista</option>
                         <option value="Aprovado" ${form.status === 'Aprovado' ? 'selected' : ''}>Aprovado</option>
                         <option value="Recusado" ${form.status === 'Recusado' ? 'selected' : ''}>Recusado</option>
                     </select>
@@ -646,6 +647,7 @@
         function getStatusClassAdmin(status) {
             if (status === 'Aprovado') return 'status-aprovado';
             if (status === 'Recusado') return 'status-reprovado';
+            if (status === 'Aguardando entrevista') return 'status-aguardando-entrevista';
             return 'status-em-analise';
         }
 
@@ -762,7 +764,9 @@
                         ? 'admin-indicador-aprovado'
                         : statusIndicador === 'Recusado'
                             ? 'admin-indicador-recusado'
-                            : 'admin-indicador-analise';
+                            : statusIndicador === 'Aguardando entrevista'
+                                ? 'admin-indicador-aguardando-entrevista'
+                                : 'admin-indicador-analise';
 
                     const row = document.createElement('div');
                     row.className = `admin-compact-row${decisaoSalva ? ' admin-row-decisao-salva' : ''}`;

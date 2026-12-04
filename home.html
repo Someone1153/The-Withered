@@ -876,6 +876,7 @@
         function getStatusClass(status) {
             if (status === 'Aprovado') return 'status-aprovado';
             if (status === 'Recusado' || status === 'Reprovado') return 'status-reprovado';
+            if (status === 'Aguardando entrevista') return 'status-aguardando-entrevista';
             return 'status-em-analise';
         }
 
