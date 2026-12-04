@@ -1,0 +1,997 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Suporte e Tickets - The Withered</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="corpo-painel tickets-page">
+
+    <div class="overlay"></div>
+
+    <div class="home-shell">
+        <header class="barra-superior-home barra-superior-tickets">
+            <div class="topbar-brand">
+                <a href="home.html" class="btn-topbar-voltar" title="Voltar ao painel principal">
+                    <span aria-hidden="true">←</span>
+                    <span>Voltar ao Painel</span>
+                </a>
+                <div class="topbar-divisor" aria-hidden="true"></div>
+                <span class="topbar-dot" aria-hidden="true"></span>
+                <span>Central de Suporte</span>
+            </div>
+
+            <div class="topbar-acoes">
+                <a href="admin.html" id="btn-tickets-admin" class="btn-topbar-admin" style="display: none;">
+                    Painel Admin
+                </a>
+                <button type="button" id="btn-abrir-novo-ticket" class="btn-topbar-suporte btn-novo-ticket-topo">
+                    <span aria-hidden="true">＋</span>
+                    <span>Novo Ticket</span>
+                </button>
+                <div class="topbar-usuario" id="topbar-usuario" style="display: none;">
+                    <img id="topbar-avatar" src="https://cdn.discordapp.com/embed/avatars/0.png" alt="Avatar do Discord">
+                    <span id="topbar-nome">Usuário</span>
+                </div>
+            </div>
+        </header>
+
+        <div class="tickets-workspace" id="tickets-workspace">
+            <!-- Barra lateral estilo Discord com categorias -->
+            <aside class="tickets-sidebar" aria-label="Lista de tickets por categoria">
+                <div class="tickets-sidebar-topo">
+                    <div class="tickets-sidebar-titulo-row">
+                        <div>
+                            <h2>Meus Tickets</h2>
+                            <p id="tickets-resumo-contagem">Carregando canais...</p>
+                        </div>
+                        <button type="button" id="btn-atualizar-tickets" class="tickets-icon-btn" title="Atualizar lista de tickets" aria-label="Atualizar tickets">
+                            ↻
+                        </button>
+                    </div>
+
+                    <div class="tickets-filtros-barra">
+                        <input type="search" id="busca-tickets-usuario" class="tickets-busca-input" placeholder="Buscar por # ou assunto...">
+                        <div class="tickets-status-pills" role="tablist" aria-label="Filtrar por status">
+                            <button type="button" class="ticket-pill-filtro ativo" data-status="todos">Todos</button>
+                            <button type="button" class="ticket-pill-filtro" data-status="abertos">Ativos</button>
+                            <button type="button" class="ticket-pill-filtro" data-status="Fechado">Fechados</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="lista-categorias-tickets" class="tickets-categorias-lista">
+                    <p class="tickets-estado-vazio-mini">Carregando seus atendimentos...</p>
+                </div>
+            </aside>
+
+            <!-- Área de chat estilo Discord -->
+            <section class="tickets-chat-area" aria-label="Conversa do ticket">
+                <!-- Tela inicial quando nenhum ticket está aberto -->
+                <div id="tickets-boas-vindas" class="tickets-boas-vindas">
+                    <div class="tickets-welcome-card">
+                        <span class="tickets-welcome-badge">Central Discord • The Withered</span>
+                        <h1>Precisa de uma mãozinha?</h1>
+                        <p>Escolha uma categoria abaixo para abrir um chat direto com a nossa Staff, ou selecione um ticket aberto na barra ao lado.</p>
+
+                        <div id="grid-categorias-rapidas" class="tickets-categorias-grid"></div>
+                    </div>
+                </div>
+
+                <!-- Chat ativo -->
+                <div id="tickets-chat-ativo" class="tickets-chat-ativo" style="display: none;">
+                    <header class="tickets-chat-cabecalho">
+                        <div class="tickets-chat-cabecalho-esq">
+                            <button type="button" id="btn-voltar-lista-mobile" class="tickets-mobile-back" aria-label="Voltar para a lista de tickets">
+                                ←
+                            </button>
+                            <div class="tickets-canal-hashtag" id="chat-canal-icone">#</div>
+                            <div class="tickets-chat-meta">
+                                <div class="tickets-chat-titulo-linha">
+                                    <span id="chat-ticket-numero" class="ticket-numero-tag">#000</span>
+                                    <h2 id="chat-ticket-titulo">Assunto do ticket</h2>
+                                </div>
+                                <div class="tickets-chat-sublinha">
+                                    <span id="chat-ticket-categoria" class="ticket-categoria-chip">Suporte geral</span>
+                                    <span id="chat-ticket-status" class="ticket-status-chip">Aberto</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="tickets-chat-cabecalho-dir">
+                            <button type="button" id="btn-fechar-ticket-usuario" class="btn-ticket-secundario" style="display: none;">
+                                Encerrar ticket
+                            </button>
+                            <button type="button" id="btn-reabrir-ticket-usuario" class="btn-ticket-primario-sm" style="display: none;">
+                                Reabrir ticket
+                            </button>
+                        </div>
+                    </header>
+
+                    <div id="tickets-mensagens-scroll" class="tickets-mensagens-scroll">
+                        <div id="tickets-canal-intro" class="tickets-canal-intro"></div>
+                        <div id="tickets-mensagens-lista" class="tickets-mensagens-lista"></div>
+                    </div>
+
+                    <footer class="tickets-composer-wrapper" id="tickets-composer-wrapper">
+                        <div id="ticket-fechado-aviso" class="ticket-fechado-aviso" style="display: none;">
+                            <span>Este ticket foi encerrado. Precisa continuar o assunto?</span>
+                            <button type="button" id="btn-reabrir-inline" class="btn-ticket-primario-sm">Reabrir conversa</button>
+                        </div>
+
+                        <form id="form-enviar-mensagem" class="tickets-composer-form">
+                            <textarea
+                                id="input-mensagem-ticket"
+                                class="tickets-composer-input"
+                                rows="1"
+                                maxlength="2000"
+                                placeholder="Enviar mensagem no ticket..."
+                            ></textarea>
+                            <button type="submit" id="btn-enviar-mensagem" class="tickets-enviar-btn" title="Enviar mensagem">
+                                <span>Enviar</span>
+                                <span aria-hidden="true">➤</span>
+                            </button>
+                        </form>
+                        <div class="tickets-composer-dica">
+                            <span>Pressione <kbd>Enter</kbd> para enviar • <kbd>Shift</kbd> + <kbd>Enter</kbd> para quebrar linha</span>
+                            <span id="status-realtime-indicador" class="realtime-indicador">● Conectado</span>
+                        </div>
+                    </footer>
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <!-- Modal: Novo Ticket -->
+    <div id="modal-novo-ticket" class="modal-confirmacao-formulario" aria-hidden="true">
+        <div class="modal-confirmacao-conteudo modal-novo-ticket-box">
+            <div class="modal-ticket-topo">
+                <div>
+                    <h3>Abrir novo ticket</h3>
+                    <p>Escolha a categoria certa para cair direto com quem resolve mais rápido.</p>
+                </div>
+                <button type="button" class="modal-ticket-fechar-x" id="fechar-modal-novo-ticket" aria-label="Fechar modal">×</button>
+            </div>
+
+            <form id="form-novo-ticket" class="form-novo-ticket">
+                <div class="campo-modal-ticket">
+                    <label>Categoria do atendimento</label>
+                    <div id="seletor-categorias-modal" class="seletor-categorias-modal"></div>
+                    <input type="hidden" id="novo-ticket-categoria" value="Suporte geral" required>
+                </div>
+
+                <div class="campo-modal-ticket">
+                    <label for="novo-ticket-titulo">Assunto resumido</label>
+                    <input type="text" id="novo-ticket-titulo" maxlength="120" required placeholder="Ex: Não consigo entrar no servidor / Dúvida sobre minha raça...">
+                </div>
+
+                <div class="campo-modal-ticket">
+                    <label for="novo-ticket-mensagem">Conte os detalhes</label>
+                    <textarea id="novo-ticket-mensagem" rows="4" maxlength="2000" required placeholder="Explique o que aconteceu, prints/links se tiver, horários ou informações úteis..."></textarea>
+                </div>
+
+                <p id="novo-ticket-erro" class="ticket-modal-erro" style="display: none;"></p>
+
+                <div class="modal-confirmacao-acoes">
+                    <button type="button" class="btn-voltar" id="cancelar-modal-novo-ticket">Cancelar</button>
+                    <button type="submit" class="btn-enviar-form" id="confirmar-criar-ticket">Criar ticket</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Confirmar Encerramento -->
+    <div id="modal-confirmar-acao-ticket" class="modal-confirmacao-formulario" aria-hidden="true">
+        <div class="modal-confirmacao-conteudo">
+            <h3 id="modal-acao-titulo">Encerrar ticket</h3>
+            <p id="modal-acao-texto">Tem certeza que deseja encerrar este ticket?</p>
+            <div class="modal-confirmacao-acoes">
+                <button type="button" class="btn-voltar" id="cancelar-acao-ticket">Cancelar</button>
+                <button type="button" class="btn-enviar-form" id="confirmar-acao-ticket">Confirmar</button>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.38.2/+esm';
+
+        const SUPABASE_URL = "https://zkdfzxlwpedhoblrsjdr.supabase.co";
+        const SUPABASE_ANON_KEY = "sb_publishable_XrlHqqACgEz_OqAHyVIVag_wC55nwsB";
+        const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+        const listaAdmins = ['780382546542198816'];
+
+        const CATEGORIAS_TICKETS = [
+            {
+                id: 'Suporte geral',
+                nome: 'Suporte geral',
+                icone: '🛠️',
+                tagline: 'Dúvidas, bugs & socorro',
+                cor: '#5865F2'
+            },
+            {
+                id: 'Lore',
+                nome: 'Lore',
+                icone: '📜',
+                tagline: 'Mistérios, raças & história',
+                cor: '#a855f7'
+            },
+            {
+                id: 'Financeiro',
+                nome: 'Financeiro',
+                icone: '💎',
+                tagline: 'VIPs, doações & loja',
+                cor: '#10b981'
+            },
+            {
+                id: 'Denúncias',
+                nome: 'Denúncias',
+                icone: '🚨',
+                tagline: 'Reportar algo fora das regras',
+                cor: '#ef4444'
+            },
+            {
+                id: 'Parcerias',
+                nome: 'Parcerias',
+                icone: '🤝',
+                tagline: 'Criadores & alianças',
+                cor: '#f59e0b'
+            },
+            {
+                id: 'Whitelist',
+                nome: 'Whitelist',
+                icone: '🗝️',
+                tagline: 'Formulário, acesso & entrada',
+                cor: '#38bdf8'
+            }
+        ];
+
+        let usuarioAtual = null;
+        let ehAdmin = false;
+        let ticketsUsuario = [];
+        let mensagensPorTicket = new Map();
+        let ticketSelecionadoId = null;
+        let filtroStatus = 'todos';
+        let termoBusca = '';
+        let categoriasColapsadas = new Set();
+        let presencaIntervalo = null;
+        let realtimeChannel = null;
+        let enviandoMensagem = false;
+
+        function escapeHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function sanitizeAvatarUrl(url) {
+            if (!url || typeof url !== 'string') return 'https://cdn.discordapp.com/embed/avatars/0.png';
+            if (url.startsWith('https://') || url.startsWith('http://')) return url;
+            return 'https://cdn.discordapp.com/embed/avatars/0.png';
+        }
+
+        function extrairDiscordInfo(user) {
+            if (!user) return { discord_id: null, display_name: null };
+
+            const discordIdentity = Array.isArray(user.identities)
+                ? user.identities.find(identity => identity?.provider === 'discord')
+                : null;
+
+            const discordId = discordIdentity?.identity_data?.id
+                || user.user_metadata?.provider_id
+                || user.user_metadata?.sub
+                || user.id;
+
+            const username = discordIdentity?.identity_data?.user_name
+                || discordIdentity?.identity_data?.username
+                || user.user_metadata?.nickname
+                || user.user_metadata?.full_name
+                || user.user_metadata?.name
+                || user.email
+                || 'Usuário';
+
+            return {
+                discord_id: String(discordId),
+                display_name: username
+            };
+        }
+
+        function formatarHorarioDiscord(iso) {
+            if (!iso) return '';
+            const d = new Date(iso);
+            if (Number.isNaN(d.getTime())) return '';
+
+            const agora = new Date();
+            const inicioHoje = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate());
+            const inicioMsg = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+            const diffDias = Math.round((inicioHoje - inicioMsg) / 86400000);
+
+            const hora = d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+            if (diffDias === 0) return `Hoje às ${hora}`;
+            if (diffDias === 1) return `Ontem às ${hora}`;
+            const data = d.toLocaleDateString('pt-BR');
+            return `${data} ${hora}`;
+        }
+
+        function formatarDataDivisor(iso) {
+            const d = new Date(iso);
+            if (Number.isNaN(d.getTime())) return '';
+            return d.toLocaleDateString('pt-BR', {
+                day: '2-digit',
+                month: 'long',
+                year: 'numeric'
+            });
+        }
+
+        function formatarNumeroTicket(numero) {
+            if (numero === undefined || numero === null) return '#---';
+            return `#${String(numero).padStart(3, '0')}`;
+        }
+
+        function getCategoriaMeta(nomeCategoria) {
+            return CATEGORIAS_TICKETS.find(c => c.id === nomeCategoria) || CATEGORIAS_TICKETS[0];
+        }
+
+        function getStatusClassTicket(status) {
+            if (status === 'Fechado') return 'ticket-status-fechado';
+            if (status === 'Em atendimento') return 'ticket-status-atendimento';
+            return 'ticket-status-aberto';
+        }
+
+        async function registrarPresencaUsuario(usuario) {
+            if (!usuario?.id) return;
+            await supabase
+                .from('usuarios_site')
+                .upsert({
+                    user_id: usuario.id,
+                    discord_id: usuario.discord_id,
+                    display_name: usuario.nome,
+                    avatar_url: usuario.avatar,
+                    last_seen: new Date().toISOString()
+                }, { onConflict: 'user_id' });
+        }
+
+        function renderCardsBoasVindas() {
+            const grid = document.getElementById('grid-categorias-rapidas');
+            if (!grid) return;
+
+            grid.innerHTML = CATEGORIAS_TICKETS.map(cat => `
+                <button type="button" class="ticket-cat-quick-card" data-categoria="${escapeHtml(cat.id)}" style="--cat-color: ${cat.cor};">
+                    <span class="ticket-cat-quick-icone">${cat.icone}</span>
+                    <div class="ticket-cat-quick-texto">
+                        <strong>${escapeHtml(cat.nome)}</strong>
+                        <span>${escapeHtml(cat.tagline)}</span>
+                    </div>
+                    <span class="ticket-cat-quick-seta" aria-hidden="true">→</span>
+                </button>
+            `).join('');
+
+            grid.querySelectorAll('.ticket-cat-quick-card').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    abrirModalNovoTicket(btn.dataset.categoria);
+                });
+            });
+        }
+
+        function renderSeletorModal(categoriaPadrao = 'Suporte geral') {
+            const container = document.getElementById('seletor-categorias-modal');
+            const inputHidden = document.getElementById('novo-ticket-categoria');
+            if (!container || !inputHidden) return;
+
+            inputHidden.value = categoriaPadrao;
+            container.innerHTML = CATEGORIAS_TICKETS.map(cat => `
+                <button
+                    type="button"
+                    class="modal-cat-chip ${cat.id === categoriaPadrao ? 'selecionado' : ''}"
+                    data-categoria="${escapeHtml(cat.id)}"
+                    style="--cat-color: ${cat.cor};"
+                >
+                    <span>${cat.icone}</span>
+                    <span>${escapeHtml(cat.nome)}</span>
+                </button>
+            `).join('');
+
+            container.querySelectorAll('.modal-cat-chip').forEach(chip => {
+                chip.addEventListener('click', () => {
+                    container.querySelectorAll('.modal-cat-chip').forEach(c => c.classList.remove('selecionado'));
+                    chip.classList.add('selecionado');
+                    inputHidden.value = chip.dataset.categoria;
+                });
+            });
+        }
+
+        function filtrarTicketsLista() {
+            const q = termoBusca.trim().toLowerCase();
+            return ticketsUsuario.filter(ticket => {
+                if (filtroStatus === 'abertos' && ticket.status === 'Fechado') return false;
+                if (filtroStatus === 'Fechado' && ticket.status !== 'Fechado') return false;
+
+                if (q) {
+                    const num = formatarNumeroTicket(ticket.numero).toLowerCase();
+                    const titulo = (ticket.titulo || '').toLowerCase();
+                    const cat = (ticket.categoria || '').toLowerCase();
+                    if (!num.includes(q) && !titulo.includes(q) && !cat.includes(q)) return false;
+                }
+                return true;
+            });
+        }
+
+        function renderListaCategorias() {
+            const container = document.getElementById('lista-categorias-tickets');
+            const resumo = document.getElementById('tickets-resumo-contagem');
+            if (!container) return;
+
+            const ativos = ticketsUsuario.filter(t => t.status !== 'Fechado').length;
+            if (resumo) {
+                resumo.textContent = `${ativos} ativo${ativos === 1 ? '' : 's'} • ${ticketsUsuario.length} total`;
+            }
+
+            const filtrados = filtrarTicketsLista();
+
+            container.innerHTML = CATEGORIAS_TICKETS.map(cat => {
+                const itens = filtrados.filter(t => t.categoria === cat.id);
+                const colapsada = categoriasColapsadas.has(cat.id);
+
+                return `
+                    <div class="ticket-cat-grupo ${colapsada ? 'colapsado' : ''}" style="--cat-color: ${cat.cor};">
+                        <div class="ticket-cat-header">
+                            <button type="button" class="ticket-cat-toggle" data-categoria="${escapeHtml(cat.id)}">
+                                <span class="ticket-cat-chevron" aria-hidden="true">▾</span>
+                                <span class="ticket-cat-emoji" aria-hidden="true">${cat.icone}</span>
+                                <span class="ticket-cat-nome">${escapeHtml(cat.nome)}</span>
+                                <span class="ticket-cat-badge">${itens.length}</span>
+                            </button>
+                            <button type="button" class="ticket-cat-add" data-add-cat="${escapeHtml(cat.id)}" title="Abrir ticket em ${escapeHtml(cat.nome)}" aria-label="Abrir ticket em ${escapeHtml(cat.nome)}">
+                                ＋
+                            </button>
+                        </div>
+
+                        <div class="ticket-cat-itens">
+                            ${itens.length === 0
+                                ? `<div class="ticket-cat-vazio">Nenhum chat aqui ainda</div>`
+                                : itens.map(ticket => {
+                                    const selecionado = ticket.id === ticketSelecionadoId;
+                                    const numero = formatarNumeroTicket(ticket.numero);
+                                    const preview = ticket.ultima_mensagem || 'Sem mensagens ainda';
+                                    const hora = formatarHorarioDiscord(ticket.ultima_mensagem_em || ticket.created_at);
+                                    return `
+                                        <button type="button" class="ticket-canal-item ${selecionado ? 'ativo' : ''}" data-ticket-id="${ticket.id}">
+                                            <div class="ticket-canal-linha-topo">
+                                                <span class="ticket-canal-nome">
+                                                    <span class="ticket-canal-hash">#</span>
+                                                    <span class="ticket-canal-num">${escapeHtml(numero.replace('#', ''))}</span>
+                                                    <span class="ticket-canal-titulo">${escapeHtml(ticket.titulo)}</span>
+                                                </span>
+                                                <span class="ticket-dot-status ${getStatusClassTicket(ticket.status)}" title="${escapeHtml(ticket.status)}"></span>
+                                            </div>
+                                            <div class="ticket-canal-linha-base">
+                                                <span class="ticket-canal-preview">${escapeHtml(preview)}</span>
+                                                <span class="ticket-canal-hora">${escapeHtml(hora)}</span>
+                                            </div>
+                                        </button>
+                                    `;
+                                }).join('')
+                            }
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            container.querySelectorAll('.ticket-cat-toggle').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const cat = btn.dataset.categoria;
+                    if (categoriasColapsadas.has(cat)) {
+                        categoriasColapsadas.delete(cat);
+                    } else {
+                        categoriasColapsadas.add(cat);
+                    }
+                    renderListaCategorias();
+                });
+            });
+
+            container.querySelectorAll('.ticket-cat-add').forEach(btn => {
+                btn.addEventListener('click', event => {
+                    event.stopPropagation();
+                    abrirModalNovoTicket(btn.dataset.addCat);
+                });
+            });
+
+            container.querySelectorAll('.ticket-canal-item').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    selecionarTicket(btn.dataset.ticketId);
+                });
+            });
+        }
+
+        async function carregarTicketsUsuario() {
+            if (!usuarioAtual) return;
+
+            const { data, error } = await supabase
+                .from('tickets')
+                .select('*')
+                .eq('user_id', usuarioAtual.id)
+                .order('ultima_mensagem_em', { ascending: false });
+
+            if (error) {
+                console.error('Erro ao carregar tickets:', error);
+                document.getElementById('lista-categorias-tickets').innerHTML = `
+                    <p class="tickets-estado-vazio-mini">Não foi possível carregar os tickets. Verifique se o SQL do Supabase já foi executado.</p>
+                `;
+                return;
+            }
+
+            ticketsUsuario = Array.isArray(data) ? data : [];
+            renderListaCategorias();
+
+            if (ticketSelecionadoId) {
+                const aindaExiste = ticketsUsuario.find(t => t.id === ticketSelecionadoId);
+                if (aindaExiste) {
+                    atualizarCabecalhoChat(aindaExiste);
+                } else {
+                    mostrarBoasVindas();
+                }
+            }
+        }
+
+        function mostrarBoasVindas() {
+            ticketSelecionadoId = null;
+            document.getElementById('tickets-boas-vindas').style.display = 'flex';
+            document.getElementById('tickets-chat-ativo').style.display = 'none';
+            document.getElementById('tickets-workspace').classList.remove('mobile-chat-aberto');
+            renderListaCategorias();
+        }
+
+        function atualizarCabecalhoChat(ticket) {
+            const meta = getCategoriaMeta(ticket.categoria);
+            const iconeEl = document.getElementById('chat-canal-icone');
+            const numEl = document.getElementById('chat-ticket-numero');
+            const tituloEl = document.getElementById('chat-ticket-titulo');
+            const catEl = document.getElementById('chat-ticket-categoria');
+            const statusEl = document.getElementById('chat-ticket-status');
+            const btnFechar = document.getElementById('btn-fechar-ticket-usuario');
+            const btnReabrir = document.getElementById('btn-reabrir-ticket-usuario');
+            const formMsg = document.getElementById('form-enviar-mensagem');
+            const avisoFechado = document.getElementById('ticket-fechado-aviso');
+            const inputMsg = document.getElementById('input-mensagem-ticket');
+
+            if (iconeEl) {
+                iconeEl.textContent = meta.icone;
+                iconeEl.style.setProperty('--cat-color', meta.cor);
+            }
+            if (numEl) numEl.textContent = formatarNumeroTicket(ticket.numero);
+            if (tituloEl) tituloEl.textContent = ticket.titulo;
+            if (catEl) {
+                catEl.textContent = ticket.categoria;
+                catEl.style.setProperty('--cat-color', meta.cor);
+            }
+            if (statusEl) {
+                statusEl.textContent = ticket.status;
+                statusEl.className = `ticket-status-chip ${getStatusClassTicket(ticket.status)}`;
+            }
+
+            const fechado = ticket.status === 'Fechado';
+            if (btnFechar) btnFechar.style.display = fechado ? 'none' : 'inline-flex';
+            if (btnReabrir) btnReabrir.style.display = fechado ? 'inline-flex' : 'none';
+            if (formMsg) formMsg.style.display = fechado ? 'none' : 'flex';
+            if (avisoFechado) avisoFechado.style.display = fechado ? 'flex' : 'none';
+            if (inputMsg) {
+                inputMsg.placeholder = `Conversar em ${formatarNumeroTicket(ticket.numero)} • ${ticket.titulo}`;
+            }
+
+            const intro = document.getElementById('tickets-canal-intro');
+            if (intro) {
+                intro.innerHTML = `
+                    <div class="discord-intro-icone" style="--cat-color: ${meta.cor};">${meta.icone}</div>
+                    <h3>Bem-vindo(a) ao ticket ${escapeHtml(formatarNumeroTicket(ticket.numero))}!</h3>
+                    <p>Categoria <strong>${escapeHtml(ticket.categoria)}</strong> • Aberto por <strong>${escapeHtml(ticket.autor_nome)}</strong> em ${escapeHtml(formatarHorarioDiscord(ticket.created_at))}.</p>
+                `;
+            }
+        }
+
+        function renderMensagens(ticketId) {
+            const lista = document.getElementById('tickets-mensagens-lista');
+            const scrollBox = document.getElementById('tickets-mensagens-scroll');
+            if (!lista || !scrollBox) return;
+
+            const mensagens = mensagensPorTicket.get(ticketId) || [];
+            if (mensagens.length === 0) {
+                lista.innerHTML = `<p class="tickets-sem-mensagens">Nenhuma mensagem ainda. Diga oi para a Staff!</p>`;
+                return;
+            }
+
+            let ultimoDia = '';
+            let html = '';
+
+            mensagens.forEach(msg => {
+                const diaAtual = formatarDataDivisor(msg.created_at);
+                if (diaAtual && diaAtual !== ultimoDia) {
+                    ultimoDia = diaAtual;
+                    html += `<div class="discord-divisor-dia"><span>${escapeHtml(diaAtual)}</span></div>`;
+                }
+
+                const avatar = sanitizeAvatarUrl(msg.autor_avatar);
+                const ehStaff = msg.eh_admin === true;
+                const horario = formatarHorarioDiscord(msg.created_at);
+
+                html += `
+                    <article class="discord-mensagem ${ehStaff ? 'discord-mensagem-staff' : ''}">
+                        <img class="discord-msg-avatar" src="${escapeHtml(avatar)}" alt="Avatar de ${escapeHtml(msg.autor_nome)}">
+                        <div class="discord-msg-corpo">
+                            <div class="discord-msg-cabecalho">
+                                <span class="discord-msg-autor ${ehStaff ? 'autor-staff' : ''}">${escapeHtml(msg.autor_nome)}</span>
+                                ${ehStaff ? '<span class="discord-badge-staff">STAFF</span>' : ''}
+                                <time class="discord-msg-horario" datetime="${escapeHtml(msg.created_at)}">${escapeHtml(horario)}</time>
+                            </div>
+                            <div class="discord-msg-texto">${escapeHtml(msg.conteudo)}</div>
+                        </div>
+                    </article>
+                `;
+            });
+
+            lista.innerHTML = html;
+            requestAnimationFrame(() => {
+                scrollBox.scrollTop = scrollBox.scrollHeight;
+            });
+        }
+
+        async function carregarMensagensTicket(ticketId) {
+            const { data, error } = await supabase
+                .from('ticket_mensagens')
+                .select('*')
+                .eq('ticket_id', ticketId)
+                .order('created_at', { ascending: true });
+
+            if (error) {
+                console.error('Erro ao carregar mensagens:', error);
+                return;
+            }
+
+            mensagensPorTicket.set(ticketId, Array.isArray(data) ? data : []);
+            if (ticketSelecionadoId === ticketId) {
+                renderMensagens(ticketId);
+            }
+        }
+
+        async function selecionarTicket(ticketId) {
+            const ticket = ticketsUsuario.find(t => t.id === ticketId);
+            if (!ticket) return;
+
+            ticketSelecionadoId = ticketId;
+            categoriasColapsadas.delete(ticket.categoria);
+
+            document.getElementById('tickets-boas-vindas').style.display = 'none';
+            document.getElementById('tickets-chat-ativo').style.display = 'flex';
+            document.getElementById('tickets-workspace').classList.add('mobile-chat-aberto');
+
+            atualizarCabecalhoChat(ticket);
+            renderListaCategorias();
+            await carregarMensagensTicket(ticketId);
+        }
+
+        function abrirModalNovoTicket(categoriaInicial = 'Suporte geral') {
+            const modal = document.getElementById('modal-novo-ticket');
+            const erroEl = document.getElementById('novo-ticket-erro');
+            if (erroEl) erroEl.style.display = 'none';
+            document.getElementById('novo-ticket-titulo').value = '';
+            document.getElementById('novo-ticket-mensagem').value = '';
+            renderSeletorModal(categoriaInicial);
+            modal.classList.add('modal-aberto');
+            modal.setAttribute('aria-hidden', 'false');
+            setTimeout(() => document.getElementById('novo-ticket-titulo')?.focus(), 80);
+        }
+
+        function fecharModalNovoTicket() {
+            const modal = document.getElementById('modal-novo-ticket');
+            modal.classList.remove('modal-aberto');
+            modal.setAttribute('aria-hidden', 'true');
+        }
+
+        async function criarNovoTicket(event) {
+            event.preventDefault();
+            if (!usuarioAtual) return;
+
+            const categoria = document.getElementById('novo-ticket-categoria').value;
+            const titulo = document.getElementById('novo-ticket-titulo').value.trim();
+            const mensagemInicial = document.getElementById('novo-ticket-mensagem').value.trim();
+            const erroEl = document.getElementById('novo-ticket-erro');
+            const btnCriar = document.getElementById('confirmar-criar-ticket');
+
+            if (titulo.length < 2 || mensagemInicial.length < 1) {
+                erroEl.textContent = 'Preencha um assunto e uma mensagem para abrir o ticket.';
+                erroEl.style.display = 'block';
+                return;
+            }
+
+            btnCriar.disabled = true;
+            btnCriar.textContent = 'Criando...';
+            erroEl.style.display = 'none';
+
+            const { data: novoTicket, error: ticketError } = await supabase
+                .from('tickets')
+                .insert({
+                    user_id: usuarioAtual.id,
+                    discord_id: usuarioAtual.discord_id,
+                    autor_nome: usuarioAtual.nome,
+                    autor_avatar: usuarioAtual.avatar,
+                    categoria,
+                    titulo,
+                    status: 'Aberto',
+                    ultima_mensagem: mensagemInicial.slice(0, 180),
+                    ultima_mensagem_em: new Date().toISOString()
+                })
+                .select('*')
+                .single();
+
+            if (ticketError || !novoTicket) {
+                console.error('Erro ao criar ticket:', ticketError);
+                erroEl.textContent = `Erro ao criar ticket: ${ticketError?.message || 'verifique o SQL no Supabase.'}`;
+                erroEl.style.display = 'block';
+                btnCriar.disabled = false;
+                btnCriar.textContent = 'Criar ticket';
+                return;
+            }
+
+            const { error: msgError } = await supabase
+                .from('ticket_mensagens')
+                .insert({
+                    ticket_id: novoTicket.id,
+                    user_id: usuarioAtual.id,
+                    discord_id: usuarioAtual.discord_id,
+                    autor_nome: usuarioAtual.nome,
+                    autor_avatar: usuarioAtual.avatar,
+                    eh_admin: false,
+                    conteudo: mensagemInicial
+                });
+
+            btnCriar.disabled = false;
+            btnCriar.textContent = 'Criar ticket';
+
+            if (msgError) {
+                console.error('Erro ao inserir mensagem inicial:', msgError);
+            }
+
+            fecharModalNovoTicket();
+            await carregarTicketsUsuario();
+            await selecionarTicket(novoTicket.id);
+        }
+
+        async function enviarMensagem(event) {
+            if (event) event.preventDefault();
+            if (enviandoMensagem || !ticketSelecionadoId || !usuarioAtual) return;
+
+            const input = document.getElementById('input-mensagem-ticket');
+            const btn = document.getElementById('btn-enviar-mensagem');
+            const conteudo = input.value.trim();
+            if (!conteudo) return;
+
+            enviandoMensagem = true;
+            btn.disabled = true;
+
+            const { data: msgCriada, error } = await supabase
+                .from('ticket_mensagens')
+                .insert({
+                    ticket_id: ticketSelecionadoId,
+                    user_id: usuarioAtual.id,
+                    discord_id: usuarioAtual.discord_id,
+                    autor_nome: usuarioAtual.nome,
+                    autor_avatar: usuarioAtual.avatar,
+                    eh_admin: false,
+                    conteudo
+                })
+                .select('*')
+                .single();
+
+            enviandoMensagem = false;
+            btn.disabled = false;
+
+            if (error) {
+                console.error('Erro ao enviar mensagem:', error);
+                alert(`Não foi possível enviar a mensagem: ${error.message}`);
+                return;
+            }
+
+            input.value = '';
+            input.style.height = 'auto';
+
+            if (msgCriada) {
+                const atuais = mensagensPorTicket.get(ticketSelecionadoId) || [];
+                if (!atuais.some(m => m.id === msgCriada.id)) {
+                    atuais.push(msgCriada);
+                    mensagensPorTicket.set(ticketSelecionadoId, atuais);
+                    renderMensagens(ticketSelecionadoId);
+                }
+            }
+            await carregarTicketsUsuario();
+        }
+
+        function abrirConfirmacaoStatus(novoStatus) {
+            const ticket = ticketsUsuario.find(t => t.id === ticketSelecionadoId);
+            if (!ticket) return;
+
+            const modal = document.getElementById('modal-confirmar-acao-ticket');
+            const titulo = document.getElementById('modal-acao-titulo');
+            const texto = document.getElementById('modal-acao-texto');
+            const confirmar = document.getElementById('confirmar-acao-ticket');
+
+            titulo.textContent = novoStatus === 'Fechado' ? 'Encerrar ticket' : 'Reabrir ticket';
+            texto.textContent = novoStatus === 'Fechado'
+                ? `Deseja encerrar o ticket ${formatarNumeroTicket(ticket.numero)} ("${ticket.titulo}")?`
+                : `Deseja reabrir o ticket ${formatarNumeroTicket(ticket.numero)} para continuar a conversa?`;
+
+            modal.classList.add('modal-aberto');
+            modal.setAttribute('aria-hidden', 'false');
+
+            confirmar.onclick = async () => {
+                confirmar.disabled = true;
+                const { error } = await supabase
+                    .from('tickets')
+                    .update({ status: novoStatus, updated_at: new Date().toISOString() })
+                    .eq('id', ticket.id);
+
+                confirmar.disabled = false;
+                modal.classList.remove('modal-aberto');
+                modal.setAttribute('aria-hidden', 'true');
+
+                if (error) {
+                    alert(`Não foi possível atualizar o ticket: ${error.message}`);
+                    return;
+                }
+                await carregarTicketsUsuario();
+            };
+        }
+
+        function iniciarRealtime() {
+            if (!usuarioAtual || realtimeChannel) return;
+
+            realtimeChannel = supabase
+                .channel('tickets-usuario-live')
+                .on(
+                    'postgres_changes',
+                    { event: '*', schema: 'public', table: 'tickets' },
+                    payload => {
+                        const registro = payload.new || payload.old;
+                        if (registro?.user_id === usuarioAtual.id) {
+                            carregarTicketsUsuario();
+                        }
+                    }
+                )
+                .on(
+                    'postgres_changes',
+                    { event: 'INSERT', schema: 'public', table: 'ticket_mensagens' },
+                    payload => {
+                        const novaMsg = payload.new;
+                        if (!novaMsg) return;
+
+                        const pertenceAoUsuario = ticketsUsuario.some(t => t.id === novaMsg.ticket_id);
+                        if (!pertenceAoUsuario) return;
+
+                        const atuais = mensagensPorTicket.get(novaMsg.ticket_id) || [];
+                        if (!atuais.some(m => m.id === novaMsg.id)) {
+                            atuais.push(novaMsg);
+                            mensagensPorTicket.set(novaMsg.ticket_id, atuais);
+                            if (ticketSelecionadoId === novaMsg.ticket_id) {
+                                renderMensagens(novaMsg.ticket_id);
+                            }
+                        }
+                        carregarTicketsUsuario();
+                    }
+                )
+                .subscribe(status => {
+                    const ind = document.getElementById('status-realtime-indicador');
+                    if (!ind) return;
+                    if (status === 'SUBSCRIBED') {
+                        ind.textContent = '● Tempo real ativo';
+                        ind.classList.add('online');
+                    } else {
+                        ind.textContent = '● Sincronizando';
+                        ind.classList.remove('online');
+                    }
+                });
+        }
+
+        function conectarEventos() {
+            document.getElementById('btn-abrir-novo-ticket')?.addEventListener('click', () => abrirModalNovoTicket('Suporte geral'));
+            document.getElementById('fechar-modal-novo-ticket')?.addEventListener('click', fecharModalNovoTicket);
+            document.getElementById('cancelar-modal-novo-ticket')?.addEventListener('click', fecharModalNovoTicket);
+            document.getElementById('form-novo-ticket')?.addEventListener('submit', criarNovoTicket);
+
+            document.getElementById('btn-atualizar-tickets')?.addEventListener('click', async () => {
+                await carregarTicketsUsuario();
+                if (ticketSelecionadoId) await carregarMensagensTicket(ticketSelecionadoId);
+            });
+
+            document.getElementById('busca-tickets-usuario')?.addEventListener('input', e => {
+                termoBusca = e.target.value;
+                renderListaCategorias();
+            });
+
+            document.querySelectorAll('.ticket-pill-filtro').forEach(pill => {
+                pill.addEventListener('click', () => {
+                    document.querySelectorAll('.ticket-pill-filtro').forEach(p => p.classList.remove('ativo'));
+                    pill.classList.add('ativo');
+                    filtroStatus = pill.dataset.status;
+                    renderListaCategorias();
+                });
+            });
+
+            document.getElementById('btn-voltar-lista-mobile')?.addEventListener('click', () => {
+                document.getElementById('tickets-workspace').classList.remove('mobile-chat-aberto');
+            });
+
+            document.getElementById('form-enviar-mensagem')?.addEventListener('submit', enviarMensagem);
+
+            const textarea = document.getElementById('input-mensagem-ticket');
+            textarea?.addEventListener('input', () => {
+                textarea.style.height = 'auto';
+                textarea.style.height = Math.min(textarea.scrollHeight, 150) + 'px';
+            });
+            textarea?.addEventListener('keydown', e => {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    enviarMensagem();
+                }
+            });
+
+            document.getElementById('btn-fechar-ticket-usuario')?.addEventListener('click', () => abrirConfirmacaoStatus('Fechado'));
+            document.getElementById('btn-reabrir-ticket-usuario')?.addEventListener('click', () => abrirConfirmacaoStatus('Aberto'));
+            document.getElementById('btn-reabrir-inline')?.addEventListener('click', () => abrirConfirmacaoStatus('Aberto'));
+            document.getElementById('cancelar-acao-ticket')?.addEventListener('click', () => {
+                const modal = document.getElementById('modal-confirmar-acao-ticket');
+                modal.classList.remove('modal-aberto');
+                modal.setAttribute('aria-hidden', 'true');
+            });
+        }
+
+        window.addEventListener('DOMContentLoaded', async () => {
+            renderCardsBoasVindas();
+            conectarEventos();
+
+            try {
+                const { data: { session }, error } = await supabase.auth.getSession();
+                if (error || !session || !session.user) {
+                    window.location.href = 'index.html';
+                    return;
+                }
+
+                const user = session.user;
+                const discordInfo = extrairDiscordInfo(user);
+                usuarioAtual = {
+                    id: user.id,
+                    discord_id: discordInfo.discord_id,
+                    nome: discordInfo.display_name || 'Usuário',
+                    avatar: sanitizeAvatarUrl(user.user_metadata?.avatar_url)
+                };
+                ehAdmin = listaAdmins.includes(usuarioAtual.discord_id);
+
+                const topbarUser = document.getElementById('topbar-usuario');
+                const topbarAvatar = document.getElementById('topbar-avatar');
+                const topbarNome = document.getElementById('topbar-nome');
+                if (topbarUser && topbarAvatar && topbarNome) {
+                    topbarAvatar.src = usuarioAtual.avatar;
+                    topbarNome.textContent = usuarioAtual.nome;
+                    topbarUser.style.display = 'inline-flex';
+                }
+
+                const btnAdmin = document.getElementById('btn-tickets-admin');
+                if (btnAdmin && ehAdmin) {
+                    btnAdmin.style.display = 'inline-flex';
+                }
+
+                registrarPresencaUsuario(usuarioAtual);
+                clearInterval(presencaIntervalo);
+                presencaIntervalo = setInterval(() => registrarPresencaUsuario(usuarioAtual), 30 * 1000);
+
+                await carregarTicketsUsuario();
+                iniciarRealtime();
+            } catch (err) {
+                console.error('Erro ao inicializar suporte:', err);
+                window.location.href = 'index.html';
+            }
+        });
+    </script>
+</body>
+</html>
