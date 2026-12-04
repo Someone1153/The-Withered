@@ -4362,3 +4362,153 @@ body {
         width: 100%;
     }
 }
+
+/* ==========================================================
+   BUSCA DE USUÁRIO E PRIVACIDADE TICKETS (admin.html / tickets.html)
+   ========================================================== */
+.btn-boas-vindas-cta {
+    padding: 12px 24px;
+    font-size: 0.98rem;
+}
+
+.admin-tickets-busca-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.admin-tickets-busca {
+    width: 290px;
+}
+
+.admin-tickets-limpar-btn {
+    display: inline-flex;
+    align-items: center;
+    padding: 8px 12px;
+    border-radius: 9px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(255, 255, 255, 0.06);
+    color: #e5e7eb;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+}
+
+.admin-tickets-limpar-btn:hover {
+    background: rgba(255, 255, 255, 0.14);
+}
+
+.admin-tickets-usuario-resumo {
+    display: none;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px 16px;
+    border-radius: 14px;
+    background: rgba(88, 101, 242, 0.1);
+    border: 1px solid rgba(88, 101, 242, 0.35);
+    backdrop-filter: blur(8px);
+}
+
+.admin-usuario-resumo-titulo {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    font-size: 0.84rem;
+    color: #e0e7ff;
+    font-weight: 600;
+}
+
+.admin-usuario-resumo-titulo small {
+    font-weight: 400;
+    color: #a5b4fc;
+}
+
+.admin-usuario-resumo-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.admin-usuario-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    padding: 7px 11px;
+    border-radius: 11px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(15, 15, 24, 0.72);
+    color: #f3f4f6;
+    text-align: left;
+    cursor: pointer;
+    transition: transform 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.admin-usuario-chip:hover {
+    transform: translateY(-1px);
+    border-color: rgba(88, 101, 242, 0.65);
+}
+
+.admin-usuario-chip.ativo {
+    background: rgba(88, 101, 242, 0.32);
+    border-color: #5865F2;
+    box-shadow: 0 0 0 2px rgba(88, 101, 242, 0.25);
+}
+
+.admin-usuario-chip img {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+.admin-usuario-chip-txt {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.admin-usuario-chip-txt strong {
+    font-size: 0.82rem;
+    color: #ffffff;
+}
+
+.admin-usuario-chip-txt span {
+    font-size: 0.72rem;
+    color: #cbd5e1;
+}
+
+.admin-usuario-resumo-vazio {
+    font-size: 0.86rem;
+    color: #d1d5db;
+}
+
+.usuario-ver-tickets-btn {
+    padding: 6px 11px;
+    border-radius: 8px;
+    border: 1px solid rgba(88, 101, 242, 0.45);
+    background: rgba(88, 101, 242, 0.18);
+    color: #e0e7ff;
+    font-size: 0.76rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.2s ease, transform 0.2s ease;
+}
+
+.usuario-ver-tickets-btn:hover {
+    background: rgba(88, 101, 242, 0.38);
+    transform: translateY(-1px);
+}
+
+@media (max-width: 720px) {
+    .admin-tickets-busca-wrap {
+        width: 100%;
+    }
+
+    .admin-tickets-busca {
+        flex: 1;
+        width: auto;
+    }
+}

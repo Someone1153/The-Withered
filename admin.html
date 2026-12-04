@@ -186,7 +186,10 @@
                             <p>Atendimentos divididos por categoria com histórico no estilo Discord.</p>
                         </div>
                         <div class="admin-tickets-controles">
-                            <input type="search" id="admin-tickets-busca" class="tickets-busca-input admin-tickets-busca" placeholder="Buscar por usuário, # ou assunto...">
+                            <div class="admin-tickets-busca-wrap">
+                                <input type="search" id="admin-tickets-busca" class="tickets-busca-input admin-tickets-busca" placeholder="Buscar por ID, nome de usuário, # ou assunto...">
+                                <button type="button" id="admin-tickets-limpar-busca" class="admin-tickets-limpar-btn" style="display: none;">Limpar</button>
+                            </div>
                             <select id="admin-tickets-filtro-status" class="admin-periodo-select" aria-label="Filtrar tickets por status">
                                 <option value="todos">Todos os status</option>
                                 <option value="ativos">Abertos e Em atendimento</option>
@@ -200,6 +203,8 @@
                             </button>
                         </div>
                     </div>
+
+                    <div id="admin-tickets-usuario-resumo" class="admin-tickets-usuario-resumo" style="display: none;"></div>
 
                     <div id="admin-tickets-categorias-strip" class="admin-tickets-categorias-strip" aria-label="Categorias de tickets"></div>
 
@@ -564,6 +569,9 @@
                             ${cargos.map(cargo => `<option value="${cargo}" ${cargoAtual === cargo ? 'selected' : ''}>${cargo}</option>`).join('')}
                         </select>
                     </label>
+                    <button type="button" class="usuario-ver-tickets-btn" data-ticket-busca="${escapeHtmlAdmin(usuario.discord_id || usuario.user_id || nome)}" title="Ver todos os tickets abertos por ${escapeHtmlAdmin(nome)}">
+                        Tickets
+                    </button>
                     <span class="usuario-online-indicador ${online ? 'online' : ''}" title="${online ? 'Online agora' : 'Offline'}"></span>
                 </div>
             `;
@@ -638,6 +646,12 @@
                     document.querySelectorAll(`[data-usuario-id="${usuarioId}"]`).forEach(outroSelect => {
                         outroSelect.value = select.value;
                     });
+                });
+            });
+
+            document.querySelectorAll('.usuario-ver-tickets-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    window.abrirTicketsDoUsuarioAdmin?.(btn.dataset.ticketBusca || '');
                 });
             });
         };
@@ -1471,6 +1485,7 @@
         let categoriaAdminFiltro = 'todas';
         let statusAdminFiltro = 'todos';
         let buscaAdminTicket = '';
+        let usuarioTicketFixado = null;
         let categoriasAdminColapsadas = new Set();
         let realtimeTicketsAdminChannel = null;
         let enviandoRespostaAdmin = false;
@@ -1554,6 +1569,15 @@
 
             document.getElementById('admin-tickets-busca')?.addEventListener('input', e => {
                 buscaAdminTicket = e.target.value;
+                usuarioTicketFixado = null;
+                renderTicketsAdminWorkspace();
+            });
+
+            document.getElementById('admin-tickets-limpar-busca')?.addEventListener('click', () => {
+                buscaAdminTicket = '';
+                usuarioTicketFixado = null;
+                const input = document.getElementById('admin-tickets-busca');
+                if (input) input.value = '';
                 renderTicketsAdminWorkspace();
             });
 
@@ -1652,40 +1676,160 @@
             });
         }
 
-        function filtrarTicketsAdmin() {
+        window.abrirTicketsDoUsuarioAdmin = async function(termo) {
+            buscaAdminTicket = termo || '';
+            usuarioTicketFixado = null;
+            categoriaAdminFiltro = 'todas';
+            statusAdminFiltro = 'todos';
+
+            const input = document.getElementById('admin-tickets-busca');
+            const selectStatus = document.getElementById('admin-tickets-filtro-status');
+            if (input) input.value = buscaAdminTicket;
+            if (selectStatus) selectStatus.value = 'todos';
+
+            window.alternarPainelAdmin('tickets');
+        };
+
+        function correspondeBuscaTicket(ticket, q) {
+            if (!q) return true;
+            const num = formatarNumeroTicketAdmin(ticket.numero).toLowerCase();
+            const titulo = (ticket.titulo || '').toLowerCase();
+            const autor = (ticket.autor_nome || '').toLowerCase();
+            const discord = (ticket.discord_id || '').toLowerCase();
+            const uid = (ticket.user_id || '').toLowerCase();
+            const cat = (ticket.categoria || '').toLowerCase();
+            return num.includes(q)
+                || titulo.includes(q)
+                || autor.includes(q)
+                || discord.includes(q)
+                || uid.includes(q)
+                || cat.includes(q);
+        }
+
+        function filtrarTicketsAdmin(ignorarCategoria = false) {
             const q = buscaAdminTicket.trim().toLowerCase();
             return ticketsAdminLista.filter(t => {
-                if (categoriaAdminFiltro !== 'todas' && t.categoria !== categoriaAdminFiltro) return false;
+                if (!ignorarCategoria && categoriaAdminFiltro !== 'todas' && t.categoria !== categoriaAdminFiltro) return false;
                 if (statusAdminFiltro === 'ativos' && t.status === 'Fechado') return false;
                 if (['Aberto', 'Em atendimento', 'Fechado'].includes(statusAdminFiltro) && t.status !== statusAdminFiltro) return false;
 
-                if (q) {
-                    const num = formatarNumeroTicketAdmin(t.numero).toLowerCase();
-                    const titulo = (t.titulo || '').toLowerCase();
-                    const autor = (t.autor_nome || '').toLowerCase();
-                    const discord = (t.discord_id || '').toLowerCase();
-                    const cat = (t.categoria || '').toLowerCase();
-                    if (!num.includes(q) && !titulo.includes(q) && !autor.includes(q) && !discord.includes(q) && !cat.includes(q)) {
-                        return false;
-                    }
+                if (usuarioTicketFixado) {
+                    const chaveUsuario = t.discord_id || t.user_id;
+                    if (chaveUsuario !== usuarioTicketFixado) return false;
+                }
+
+                if (q && !correspondeBuscaTicket(t, q)) {
+                    return false;
                 }
                 return true;
             });
         }
 
+        function renderResumoBuscaUsuarioAdmin() {
+            const box = document.getElementById('admin-tickets-usuario-resumo');
+            const btnLimpar = document.getElementById('admin-tickets-limpar-busca');
+            const temBusca = buscaAdminTicket.trim().length > 0 || !!usuarioTicketFixado;
+
+            if (btnLimpar) {
+                btnLimpar.style.display = temBusca ? 'inline-flex' : 'none';
+            }
+            if (!box) return;
+
+            if (!temBusca) {
+                box.style.display = 'none';
+                box.innerHTML = '';
+                return;
+            }
+
+            const q = buscaAdminTicket.trim().toLowerCase();
+            const basePorBusca = ticketsAdminLista.filter(t => !q || correspondeBuscaTicket(t, q));
+
+            const usuariosMap = new Map();
+            basePorBusca.forEach(t => {
+                const chave = t.discord_id || t.user_id;
+                if (!chave) return;
+                if (!usuariosMap.has(chave)) {
+                    usuariosMap.set(chave, {
+                        chave,
+                        nome: t.autor_nome || 'Usuário',
+                        discord_id: t.discord_id || '-',
+                        avatar: sanitizeAvatarAdmin(t.autor_avatar),
+                        total: 0,
+                        ativos: 0
+                    });
+                }
+                const info = usuariosMap.get(chave);
+                info.total += 1;
+                if (t.status !== 'Fechado') info.ativos += 1;
+            });
+
+            const usuariosEncontrados = Array.from(usuariosMap.values());
+            box.style.display = 'flex';
+
+            if (usuariosEncontrados.length === 0) {
+                box.innerHTML = `
+                    <div class="admin-usuario-resumo-vazio">
+                        Nenhum ticket encontrado para "<strong>${escapeHtmlAdmin(buscaAdminTicket.trim())}</strong>".
+                    </div>
+                `;
+                return;
+            }
+
+            box.innerHTML = `
+                <div class="admin-usuario-resumo-titulo">
+                    <span>Usuários encontrados (${usuariosEncontrados.length}):</span>
+                    <small>Clique em um usuário para fixar todos os tickets dele</small>
+                </div>
+                <div class="admin-usuario-resumo-chips">
+                    ${usuariosEncontrados.slice(0, 12).map(u => {
+                        const selecionado = usuarioTicketFixado === u.chave;
+                        return `
+                            <button type="button" class="admin-usuario-chip ${selecionado ? 'ativo' : ''}" data-user-key="${escapeHtmlAdmin(u.chave)}">
+                                <img src="${escapeHtmlAdmin(u.avatar)}" alt="${escapeHtmlAdmin(u.nome)}">
+                                <div class="admin-usuario-chip-txt">
+                                    <strong>${escapeHtmlAdmin(u.nome)}</strong>
+                                    <span>ID: ${escapeHtmlAdmin(u.discord_id)} • ${u.total} ticket${u.total === 1 ? '' : 's'} (${u.ativos} ativo${u.ativos === 1 ? '' : 's'})</span>
+                                </div>
+                            </button>
+                        `;
+                    }).join('')}
+                </div>
+            `;
+
+            box.querySelectorAll('.admin-usuario-chip').forEach(chip => {
+                chip.addEventListener('click', () => {
+                    const key = chip.dataset.userKey;
+                    usuarioTicketFixado = usuarioTicketFixado === key ? null : key;
+                    renderTicketsAdminWorkspace();
+                });
+            });
+        }
+
         function renderTicketsAdminWorkspace() {
+            renderResumoBuscaUsuarioAdmin();
             renderStripCategoriasAdmin();
             const container = document.getElementById('admin-tickets-lista-grupos');
             if (!container) return;
 
             const filtrados = filtrarTicketsAdmin();
-            const categoriasParaMostrar = categoriaAdminFiltro === 'todas'
+            const emModoBusca = buscaAdminTicket.trim().length > 0 || !!usuarioTicketFixado;
+
+            let categoriasParaMostrar = categoriaAdminFiltro === 'todas'
                 ? CATEGORIAS_TICKETS_ADMIN
                 : CATEGORIAS_TICKETS_ADMIN.filter(c => c.id === categoriaAdminFiltro);
 
+            if (emModoBusca) {
+                categoriasParaMostrar = categoriasParaMostrar.filter(c => filtrados.some(t => t.categoria === c.id));
+            }
+
+            if (categoriasParaMostrar.length === 0) {
+                container.innerHTML = `<p class="admin-ticket-grupo-vazio">Nenhum ticket encontrado com os filtros atuais.</p>`;
+                return;
+            }
+
             container.innerHTML = categoriasParaMostrar.map(cat => {
                 const itens = filtrados.filter(t => t.categoria === cat.id);
-                const colapsada = categoriasAdminColapsadas.has(cat.id);
+                const colapsada = !emModoBusca && categoriasAdminColapsadas.has(cat.id);
 
                 return `
                     <div class="admin-ticket-grupo ${colapsada ? 'colapsado' : ''}" style="--cat-color: ${cat.cor};">
@@ -1718,6 +1862,8 @@
                                                 </div>
                                                 <div class="admin-ticket-item-sub">
                                                     <span>${escapeHtmlAdmin(ticket.autor_nome)}</span>
+                                                    <span>•</span>
+                                                    <span>ID ${escapeHtmlAdmin(ticket.discord_id)}</span>
                                                     <span>•</span>
                                                     <span>${escapeHtmlAdmin(hora)}</span>
                                                 </div>

@@ -71,11 +71,13 @@
                 <!-- Tela inicial quando nenhum ticket está aberto -->
                 <div id="tickets-boas-vindas" class="tickets-boas-vindas">
                     <div class="tickets-welcome-card">
-                        <span class="tickets-welcome-badge">Central Discord • The Withered</span>
-                        <h1>Precisa de uma mãozinha?</h1>
-                        <p>Escolha uma categoria abaixo para abrir um chat direto com a nossa Staff, ou selecione um ticket aberto na barra ao lado.</p>
-
-                        <div id="grid-categorias-rapidas" class="tickets-categorias-grid"></div>
+                        <span class="tickets-welcome-badge">Central Privada • The Withered</span>
+                        <h1>Precisa de ajuda da Staff?</h1>
+                        <p>Seus atendimentos são privados: você vê apenas os tickets e categorias que você mesmo abrir. Clique abaixo para iniciar um novo chat com a equipe.</p>
+                        <button type="button" id="btn-boas-vindas-novo-ticket" class="btn-topbar-suporte btn-boas-vindas-cta">
+                            <span aria-hidden="true">＋</span>
+                            <span>Abrir Novo Ticket</span>
+                        </button>
                     </div>
                 </div>
 
@@ -103,9 +105,6 @@
                             <button type="button" id="btn-fechar-ticket-usuario" class="btn-ticket-secundario" style="display: none;">
                                 Encerrar ticket
                             </button>
-                            <button type="button" id="btn-reabrir-ticket-usuario" class="btn-ticket-primario-sm" style="display: none;">
-                                Reabrir ticket
-                            </button>
                         </div>
                     </header>
 
@@ -116,8 +115,8 @@
 
                     <footer class="tickets-composer-wrapper" id="tickets-composer-wrapper">
                         <div id="ticket-fechado-aviso" class="ticket-fechado-aviso" style="display: none;">
-                            <span>Este ticket foi encerrado. Precisa continuar o assunto?</span>
-                            <button type="button" id="btn-reabrir-inline" class="btn-ticket-primario-sm">Reabrir conversa</button>
+                            <span>Este ticket foi encerrado. Somente a Staff pode reabri-lo.</span>
+                            <button type="button" id="btn-novo-ticket-fechado" class="btn-ticket-primario-sm">＋ Abrir novo ticket</button>
                         </div>
 
                         <form id="form-enviar-mensagem" class="tickets-composer-form">
@@ -355,28 +354,6 @@
                 }, { onConflict: 'user_id' });
         }
 
-        function renderCardsBoasVindas() {
-            const grid = document.getElementById('grid-categorias-rapidas');
-            if (!grid) return;
-
-            grid.innerHTML = CATEGORIAS_TICKETS.map(cat => `
-                <button type="button" class="ticket-cat-quick-card" data-categoria="${escapeHtml(cat.id)}" style="--cat-color: ${cat.cor};">
-                    <span class="ticket-cat-quick-icone">${cat.icone}</span>
-                    <div class="ticket-cat-quick-texto">
-                        <strong>${escapeHtml(cat.nome)}</strong>
-                        <span>${escapeHtml(cat.tagline)}</span>
-                    </div>
-                    <span class="ticket-cat-quick-seta" aria-hidden="true">→</span>
-                </button>
-            `).join('');
-
-            grid.querySelectorAll('.ticket-cat-quick-card').forEach(btn => {
-                btn.addEventListener('click', () => {
-                    abrirModalNovoTicket(btn.dataset.categoria);
-                });
-            });
-        }
-
         function renderSeletorModal(categoriaPadrao = 'Suporte geral') {
             const container = document.getElementById('seletor-categorias-modal');
             const inputHidden = document.getElementById('novo-ticket-categoria');
@@ -431,9 +408,21 @@
             }
 
             const filtrados = filtrarTicketsLista();
+            const categoriasVisiveis = CATEGORIAS_TICKETS
+                .map(cat => ({ cat, itens: filtrados.filter(t => t.categoria === cat.id) }))
+                .filter(grupo => grupo.itens.length > 0);
 
-            container.innerHTML = CATEGORIAS_TICKETS.map(cat => {
-                const itens = filtrados.filter(t => t.categoria === cat.id);
+            if (categoriasVisiveis.length === 0) {
+                container.innerHTML = ticketsUsuario.length === 0
+                    ? `<div class="tickets-estado-vazio-mini">
+                            <p>Você ainda não abriu nenhum ticket.</p>
+                            <small>Clique em <strong>+ Novo Ticket</strong> para conversar com a Staff.</small>
+                       </div>`
+                    : `<p class="tickets-estado-vazio-mini">Nenhum ticket encontrado para este filtro.</p>`;
+                return;
+            }
+
+            container.innerHTML = categoriasVisiveis.map(({ cat, itens }) => {
                 const colapsada = categoriasColapsadas.has(cat.id);
 
                 return `
@@ -451,31 +440,28 @@
                         </div>
 
                         <div class="ticket-cat-itens">
-                            ${itens.length === 0
-                                ? `<div class="ticket-cat-vazio">Nenhum chat aqui ainda</div>`
-                                : itens.map(ticket => {
-                                    const selecionado = ticket.id === ticketSelecionadoId;
-                                    const numero = formatarNumeroTicket(ticket.numero);
-                                    const preview = ticket.ultima_mensagem || 'Sem mensagens ainda';
-                                    const hora = formatarHorarioDiscord(ticket.ultima_mensagem_em || ticket.created_at);
-                                    return `
-                                        <button type="button" class="ticket-canal-item ${selecionado ? 'ativo' : ''}" data-ticket-id="${ticket.id}">
-                                            <div class="ticket-canal-linha-topo">
-                                                <span class="ticket-canal-nome">
-                                                    <span class="ticket-canal-hash">#</span>
-                                                    <span class="ticket-canal-num">${escapeHtml(numero.replace('#', ''))}</span>
-                                                    <span class="ticket-canal-titulo">${escapeHtml(ticket.titulo)}</span>
-                                                </span>
-                                                <span class="ticket-dot-status ${getStatusClassTicket(ticket.status)}" title="${escapeHtml(ticket.status)}"></span>
-                                            </div>
-                                            <div class="ticket-canal-linha-base">
-                                                <span class="ticket-canal-preview">${escapeHtml(preview)}</span>
-                                                <span class="ticket-canal-hora">${escapeHtml(hora)}</span>
-                                            </div>
-                                        </button>
-                                    `;
-                                }).join('')
-                            }
+                            ${itens.map(ticket => {
+                                const selecionado = ticket.id === ticketSelecionadoId;
+                                const numero = formatarNumeroTicket(ticket.numero);
+                                const preview = ticket.ultima_mensagem || 'Sem mensagens ainda';
+                                const hora = formatarHorarioDiscord(ticket.ultima_mensagem_em || ticket.created_at);
+                                return `
+                                    <button type="button" class="ticket-canal-item ${selecionado ? 'ativo' : ''}" data-ticket-id="${ticket.id}">
+                                        <div class="ticket-canal-linha-topo">
+                                            <span class="ticket-canal-nome">
+                                                <span class="ticket-canal-hash">#</span>
+                                                <span class="ticket-canal-num">${escapeHtml(numero.replace('#', ''))}</span>
+                                                <span class="ticket-canal-titulo">${escapeHtml(ticket.titulo)}</span>
+                                            </span>
+                                            <span class="ticket-dot-status ${getStatusClassTicket(ticket.status)}" title="${escapeHtml(ticket.status)}"></span>
+                                        </div>
+                                        <div class="ticket-canal-linha-base">
+                                            <span class="ticket-canal-preview">${escapeHtml(preview)}</span>
+                                            <span class="ticket-canal-hora">${escapeHtml(hora)}</span>
+                                        </div>
+                                    </button>
+                                `;
+                            }).join('')}
                         </div>
                     </div>
                 `;
@@ -553,7 +539,6 @@
             const catEl = document.getElementById('chat-ticket-categoria');
             const statusEl = document.getElementById('chat-ticket-status');
             const btnFechar = document.getElementById('btn-fechar-ticket-usuario');
-            const btnReabrir = document.getElementById('btn-reabrir-ticket-usuario');
             const formMsg = document.getElementById('form-enviar-mensagem');
             const avisoFechado = document.getElementById('ticket-fechado-aviso');
             const inputMsg = document.getElementById('input-mensagem-ticket');
@@ -575,7 +560,6 @@
 
             const fechado = ticket.status === 'Fechado';
             if (btnFechar) btnFechar.style.display = fechado ? 'none' : 'inline-flex';
-            if (btnReabrir) btnReabrir.style.display = fechado ? 'inline-flex' : 'none';
             if (formMsg) formMsg.style.display = fechado ? 'none' : 'flex';
             if (avisoFechado) avisoFechado.style.display = fechado ? 'flex' : 'none';
             if (inputMsg) {
@@ -639,6 +623,9 @@
         }
 
         async function carregarMensagensTicket(ticketId) {
+            const ticketDoUsuario = ticketsUsuario.find(t => t.id === ticketId && t.user_id === usuarioAtual?.id);
+            if (!ticketDoUsuario) return;
+
             const { data, error } = await supabase
                 .from('ticket_mensagens')
                 .select('*')
@@ -808,19 +795,17 @@
             await carregarTicketsUsuario();
         }
 
-        function abrirConfirmacaoStatus(novoStatus) {
+        function abrirConfirmacaoEncerrar() {
             const ticket = ticketsUsuario.find(t => t.id === ticketSelecionadoId);
-            if (!ticket) return;
+            if (!ticket || ticket.status === 'Fechado') return;
 
             const modal = document.getElementById('modal-confirmar-acao-ticket');
             const titulo = document.getElementById('modal-acao-titulo');
             const texto = document.getElementById('modal-acao-texto');
             const confirmar = document.getElementById('confirmar-acao-ticket');
 
-            titulo.textContent = novoStatus === 'Fechado' ? 'Encerrar ticket' : 'Reabrir ticket';
-            texto.textContent = novoStatus === 'Fechado'
-                ? `Deseja encerrar o ticket ${formatarNumeroTicket(ticket.numero)} ("${ticket.titulo}")?`
-                : `Deseja reabrir o ticket ${formatarNumeroTicket(ticket.numero)} para continuar a conversa?`;
+            titulo.textContent = 'Encerrar ticket';
+            texto.textContent = `Deseja encerrar o ticket ${formatarNumeroTicket(ticket.numero)} ("${ticket.titulo}")? Após encerrado, apenas a Staff poderá reabri-lo.`;
 
             modal.classList.add('modal-aberto');
             modal.setAttribute('aria-hidden', 'false');
@@ -829,15 +814,16 @@
                 confirmar.disabled = true;
                 const { error } = await supabase
                     .from('tickets')
-                    .update({ status: novoStatus, updated_at: new Date().toISOString() })
-                    .eq('id', ticket.id);
+                    .update({ status: 'Fechado', updated_at: new Date().toISOString() })
+                    .eq('id', ticket.id)
+                    .eq('user_id', usuarioAtual.id);
 
                 confirmar.disabled = false;
                 modal.classList.remove('modal-aberto');
                 modal.setAttribute('aria-hidden', 'true');
 
                 if (error) {
-                    alert(`Não foi possível atualizar o ticket: ${error.message}`);
+                    alert(`Não foi possível encerrar o ticket: ${error.message}`);
                     return;
                 }
                 await carregarTicketsUsuario();
@@ -848,10 +834,15 @@
             if (!usuarioAtual || realtimeChannel) return;
 
             realtimeChannel = supabase
-                .channel('tickets-usuario-live')
+                .channel(`tickets-usuario-${usuarioAtual.id}`)
                 .on(
                     'postgres_changes',
-                    { event: '*', schema: 'public', table: 'tickets' },
+                    {
+                        event: '*',
+                        schema: 'public',
+                        table: 'tickets',
+                        filter: `user_id=eq.${usuarioAtual.id}`
+                    },
                     payload => {
                         const registro = payload.new || payload.old;
                         if (registro?.user_id === usuarioAtual.id) {
@@ -895,6 +886,8 @@
 
         function conectarEventos() {
             document.getElementById('btn-abrir-novo-ticket')?.addEventListener('click', () => abrirModalNovoTicket('Suporte geral'));
+            document.getElementById('btn-boas-vindas-novo-ticket')?.addEventListener('click', () => abrirModalNovoTicket('Suporte geral'));
+            document.getElementById('btn-novo-ticket-fechado')?.addEventListener('click', () => abrirModalNovoTicket('Suporte geral'));
             document.getElementById('fechar-modal-novo-ticket')?.addEventListener('click', fecharModalNovoTicket);
             document.getElementById('cancelar-modal-novo-ticket')?.addEventListener('click', fecharModalNovoTicket);
             document.getElementById('form-novo-ticket')?.addEventListener('submit', criarNovoTicket);
@@ -936,9 +929,7 @@
                 }
             });
 
-            document.getElementById('btn-fechar-ticket-usuario')?.addEventListener('click', () => abrirConfirmacaoStatus('Fechado'));
-            document.getElementById('btn-reabrir-ticket-usuario')?.addEventListener('click', () => abrirConfirmacaoStatus('Aberto'));
-            document.getElementById('btn-reabrir-inline')?.addEventListener('click', () => abrirConfirmacaoStatus('Aberto'));
+            document.getElementById('btn-fechar-ticket-usuario')?.addEventListener('click', abrirConfirmacaoEncerrar);
             document.getElementById('cancelar-acao-ticket')?.addEventListener('click', () => {
                 const modal = document.getElementById('modal-confirmar-acao-ticket');
                 modal.classList.remove('modal-aberto');
@@ -947,7 +938,6 @@
         }
 
         window.addEventListener('DOMContentLoaded', async () => {
-            renderCardsBoasVindas();
             conectarEventos();
 
             try {
