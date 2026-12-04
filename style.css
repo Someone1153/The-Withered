@@ -2530,6 +2530,160 @@ body {
     }
 }
 
+/* Fixed, equal-width admin columns with horizontal carousel behavior */
+.admin-body .admin-resumo-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.admin-body .admin-colunas-formularios {
+    display: flex;
+    width: 100%;
+    max-width: 100%;
+    gap: 16px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 0 0 8px;
+    scroll-snap-type: x mandatory;
+    scroll-behavior: smooth;
+    scrollbar-width: none;
+}
+
+.admin-body .admin-colunas-formularios::-webkit-scrollbar {
+    display: none;
+}
+
+.admin-body .coluna-formularios {
+    flex: 0 0 calc((100% - 32px) / 3);
+    width: calc((100% - 32px) / 3);
+    min-width: 300px;
+    height: auto;
+    min-height: 390px;
+    max-height: none;
+    overflow: visible;
+    scroll-snap-align: start;
+    box-sizing: border-box;
+}
+
+.admin-body .admin-coluna-cabecalho {
+    height: 56px;
+    box-sizing: border-box;
+}
+
+.admin-body .admin-coluna-titulo {
+    min-width: 0;
+}
+
+.admin-body .admin-coluna-titulo h3 {
+    white-space: nowrap;
+}
+
+.admin-body .admin-coluna-acoes {
+    flex: 0 0 auto;
+}
+
+.admin-body .admin-enviar-finais-btn {
+    width: 112px;
+    height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    padding: 6px 8px;
+    line-height: 1.05;
+    text-align: center;
+    white-space: normal;
+}
+
+.admin-body .admin-switch {
+    width: 46px;
+    height: 25px;
+}
+
+.admin-body .admin-lista-cabecalho,
+.admin-body .admin-compact-row {
+    display: grid;
+    grid-template-columns: 24px minmax(72px, 1fr) 92px 118px;
+    column-gap: 7px;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.admin-body .admin-lista-cabecalho span:nth-child(3),
+.admin-body .admin-row-data {
+    display: block;
+}
+
+.admin-body .admin-row-status {
+    width: 105px;
+    max-width: 105px;
+    min-height: 28px;
+    padding: 4px 5px;
+    line-height: 1.05;
+    font-size: 0.62rem;
+}
+
+.admin-body .admin-row-nome {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.admin-body .admin-row-data {
+    max-width: 92px;
+    font-size: 0.62rem;
+    line-height: 1.15;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.admin-body .admin-lista-cabecalho,
+.admin-body .admin-compact-row {
+    grid-template-columns: 20px minmax(48px, 1fr) 78px 105px;
+    column-gap: 5px;
+}
+
+.admin-body .admin-lista-cabecalho span,
+.admin-body .admin-compact-row span {
+    min-width: 0;
+}
+
+@media (max-width: 1250px) {
+    .admin-body .admin-colunas-formularios {
+        gap: 12px;
+    }
+
+    .admin-body .coluna-formularios {
+        flex-basis: calc((100% - 24px) / 3);
+        width: calc((100% - 24px) / 3);
+        min-width: 310px;
+    }
+}
+
+@media (max-width: 900px) {
+    .admin-body .admin-resumo-grid {
+        grid-template-columns: repeat(3, minmax(220px, 1fr));
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+
+    .admin-body .admin-resumo-grid::-webkit-scrollbar {
+        display: none;
+    }
+
+    .admin-body .admin-colunas-formularios {
+        gap: 12px;
+    }
+
+    .admin-body .coluna-formularios {
+        flex-basis: min(82vw, 390px);
+        width: min(82vw, 390px);
+        min-width: min(82vw, 390px);
+        min-height: 390px;
+    }
+}
+
 @media (max-width: 900px) {
     .painel-usuarios-grid {
         grid-template-columns: 1fr;

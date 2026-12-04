@@ -266,7 +266,7 @@
                 return;
             }
 
-            formularios.style.display = 'grid';
+            formularios.style.display = 'flex';
             usuarios.style.display = 'none';
             lixeira.style.display = 'none';
             menuUsuarios.classList.remove('ativo');
@@ -452,6 +452,13 @@
 
         window.onload = async function() {
             document.getElementById('botao-atualizar-admin')?.addEventListener('click', carregarFormularios);
+            const colunasAdmin = document.getElementById('colunas-formularios');
+            colunasAdmin?.addEventListener('wheel', event => {
+                if (Math.abs(event.deltaY) > Math.abs(event.deltaX) && colunasAdmin.scrollWidth > colunasAdmin.clientWidth) {
+                    event.preventDefault();
+                    colunasAdmin.scrollLeft += event.deltaY;
+                }
+            }, { passive: false });
             try {
                 const { data: { session } } = await supabaseClient.auth.getSession();
                 
