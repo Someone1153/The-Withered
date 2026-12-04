@@ -1665,6 +1665,47 @@ body {
     gap: 10px;
 }
 
+.admin-periodo-controle {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 44px;
+    box-sizing: border-box;
+    padding: 5px 6px 5px 12px;
+    border: 1px solid rgba(167, 139, 250, 0.22);
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.035);
+}
+
+.admin-periodo-controle > span {
+    color: #9da7c2;
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.admin-periodo-select {
+    height: 34px;
+    min-width: 156px;
+    border: 1px solid rgba(167, 139, 250, 0.28);
+    border-radius: 8px;
+    background: #17152a;
+    color: #ffffff;
+    padding: 0 34px 0 10px;
+    font: inherit;
+    font-size: 0.82rem;
+    font-weight: 700;
+    cursor: pointer;
+    outline: none;
+}
+
+.admin-periodo-select:hover,
+.admin-periodo-select:focus {
+    border-color: #7c83e8;
+    box-shadow: 0 0 0 3px rgba(88, 101, 242, 0.12);
+}
+
 .admin-atualizacao {
     padding: 10px 14px;
     border: 1px solid rgba(255, 255, 255, 0.06);
@@ -2700,6 +2741,26 @@ body {
 
     .usuario-cargo-controle {
         margin-left: 54px;
+    }
+}
+
+@media (max-width: 700px) {
+    .admin-painel-cabecalho {
+        align-items: flex-start;
+    }
+
+    .admin-cabecalho-acoes {
+        width: 100%;
+        align-items: stretch;
+    }
+
+    .admin-periodo-controle {
+        flex: 1;
+        justify-content: space-between;
+    }
+
+    .admin-periodo-select {
+        min-width: 148px;
     }
 }
 

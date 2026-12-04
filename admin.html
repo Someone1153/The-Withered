@@ -23,7 +23,14 @@
                         <p>Visualize e gerencie os formulários enviados pelos usuários.</p>
                     </div>
                     <div class="admin-cabecalho-acoes">
-                        <span class="admin-atualizacao">Atualização 7 dias</span>
+                        <label class="admin-periodo-controle" for="admin-periodo">
+                            <span>Período</span>
+                            <select id="admin-periodo" class="admin-periodo-select" aria-label="Filtrar formulários por período">
+                                <option value="7">Últimos 7 dias</option>
+                                <option value="30">Últimos 30 dias</option>
+                                <option value="all">Sempre</option>
+                            </select>
+                        </label>
                         <button type="button" id="botao-atualizar-admin" class="admin-refresh-btn" aria-label="Atualizar painel">
                             <span aria-hidden="true">↻</span>
                             Atualizar
@@ -184,6 +191,34 @@
             Crianças: 'criancas'
         };
         let estadosFormularios = { Players: true, Staff: true, Crianças: true };
+        let periodoFormularios = localStorage.getItem('admin-periodo-formularios') || 'all';
+
+        function parseAdminDate(v) {
+            if (!v) return null;
+            const dataIso = new Date(v);
+            if (!Number.isNaN(dataIso.getTime())) return dataIso;
+
+            const match = String(v).match(/(\d{1,2})\D(\d{1,2})\D(\d{2,4}).*?(\d{1,2}):(\d{2})(?::(\d{2}))?/);
+            if (!match) return null;
+            const dia = Number(match[1]);
+            const mes = Number(match[2]) - 1;
+            const ano = match[3].length === 2 ? 2000 + Number(match[3]) : Number(match[3]);
+            const hora = Number(match[4]);
+            const minuto = Number(match[5]);
+            const segundo = match[6] ? Number(match[6]) : 0;
+            const data = new Date(ano, mes, dia, hora, minuto, segundo);
+            return Number.isNaN(data.getTime()) ? null : data;
+        }
+
+        function filtrarPorPeriodo(item) {
+            if (periodoFormularios === 'all') return true;
+            const dataEnvio = parseAdminDate(item.created_at || item.enviadoEm);
+            if (!dataEnvio) return false;
+            const limite = new Date();
+            limite.setHours(0, 0, 0, 0);
+            limite.setDate(limite.getDate() - (Number(periodoFormularios) - 1));
+            return dataEnvio >= limite;
+        }
 
         function formatDateTime(v) {
             if (!v) return '-';
@@ -452,6 +487,16 @@
 
         window.onload = async function() {
             document.getElementById('botao-atualizar-admin')?.addEventListener('click', carregarFormularios);
+            const periodoSelect = document.getElementById('admin-periodo');
+            if (periodoSelect) {
+                periodoSelect.value = periodoFormularios;
+                periodoSelect.addEventListener('change', () => {
+                    periodoFormularios = periodoSelect.value;
+                    localStorage.setItem('admin-periodo-formularios', periodoFormularios);
+                    periodoSelect.classList.add('admin-periodo-selecionado');
+                    carregarFormularios();
+                });
+            }
             const colunasAdmin = document.getElementById('colunas-formularios');
             colunasAdmin?.addEventListener('wheel', event => {
                 if (Math.abs(event.deltaY) > Math.abs(event.deltaX) && colunasAdmin.scrollWidth > colunasAdmin.clientWidth) {
@@ -1068,12 +1113,16 @@
             // Adiciona os registros de formulario_criancas diretamente na lista de Crianças.
             criancas.push(...criancasData.map(item => ({ ...item, __table: 'formulario_criancas' })));
 
-            document.getElementById('resumo-players').textContent = players.length;
-            document.getElementById('resumo-staff').textContent = staff.length;
-            document.getElementById('resumo-criancas').textContent = criancas.length;
-            document.getElementById('total-players').textContent = `${players.length} total`;
-            document.getElementById('total-staff').textContent = `${staff.length} total`;
-            document.getElementById('total-criancas').textContent = `${criancas.length} total`;
+            const playersFiltrados = players.filter(filtrarPorPeriodo);
+            const staffFiltrados = staff.filter(filtrarPorPeriodo);
+            const criancasFiltradas = criancas.filter(filtrarPorPeriodo);
+
+            document.getElementById('resumo-players').textContent = playersFiltrados.length;
+            document.getElementById('resumo-staff').textContent = staffFiltrados.length;
+            document.getElementById('resumo-criancas').textContent = criancasFiltradas.length;
+            document.getElementById('total-players').textContent = `${playersFiltrados.length} total`;
+            document.getElementById('total-staff').textContent = `${staffFiltrados.length} total`;
+            document.getElementById('total-criancas').textContent = `${criancasFiltradas.length} total`;
 
             function renderList(container, items) {
                 if (!container) return;
@@ -1123,19 +1172,19 @@
             if (playersError && players.length === 0) {
                 listaPlayers.innerHTML = '<p class="admin-error">Erro ao carregar formulários de Players. Tente novamente mais tarde.</p>';
             } else {
-                renderList(listaPlayers, players);
+                renderList(listaPlayers, playersFiltrados);
             }
 
             if (staffError && staff.length === 0) {
                 listaStaff.innerHTML = '<p class="admin-error">Erro ao carregar formulários de Staff. Tente novamente mais tarde.</p>';
             } else {
-                renderList(listaStaff, staff);
+                renderList(listaStaff, staffFiltrados);
             }
 
             if (criancasError && criancas.length === 0) {
                 listaCriancas.innerHTML = '<p class="admin-error">Erro ao carregar formulários de Crianças. Tente novamente mais tarde.</p>';
             } else {
-                renderList(listaCriancas, criancas);
+                renderList(listaCriancas, criancasFiltradas);
             }
         }
     </script>
