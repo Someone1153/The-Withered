@@ -5,7 +5,7 @@
     <title>Admin - The Withered</title>
     <link rel="stylesheet" href="style.css">
 </head>
-<body class="corpo-painel">
+<body class="corpo-painel admin-body">
     <div class="container-painel">
         <aside class="sidebar">
             <div class="logo-sidebar">Painel Administrativo</div>
@@ -69,7 +69,7 @@
                                     <input type="checkbox" id="switch-players" onchange="confirmarEstadoFormulario('Players', this)">
                                     <span class="admin-switch-slider"></span>
                                 </label>
-                                <button type="button" class="admin-enviar-finais-btn" onclick="enviarRespostasFinais('formulario_players')">Ver todos →</button>
+                                <button type="button" class="admin-enviar-finais-btn" onclick="enviarRespostasFinais('formulario_players')">Enviar respostas finais</button>
                             </div>
                         </div>
                         <div class="admin-lista-cabecalho"><span>#</span><span>Nome</span><span>Enviado em</span><span>Status</span></div>
@@ -86,7 +86,7 @@
                                     <input type="checkbox" id="switch-staff" onchange="confirmarEstadoFormulario('Staff', this)">
                                     <span class="admin-switch-slider"></span>
                                 </label>
-                                <button type="button" class="admin-enviar-finais-btn" onclick="enviarRespostasFinais('formulario_staff')">Ver todos →</button>
+                                <button type="button" class="admin-enviar-finais-btn" onclick="enviarRespostasFinais('formulario_staff')">Enviar respostas finais</button>
                             </div>
                         </div>
                         <div class="admin-lista-cabecalho"><span>#</span><span>Nome</span><span>Enviado em</span><span>Status</span></div>
@@ -103,7 +103,7 @@
                                     <input type="checkbox" id="switch-criancas" onchange="confirmarEstadoFormulario('Crianças', this)">
                                     <span class="admin-switch-slider"></span>
                                 </label>
-                                <button type="button" class="admin-enviar-finais-btn" onclick="enviarRespostasFinais('formulario_criancas')">Ver todos →</button>
+                                <button type="button" class="admin-enviar-finais-btn" onclick="enviarRespostasFinais('formulario_criancas')">Enviar respostas finais</button>
                             </div>
                         </div>
                         <div class="admin-lista-cabecalho"><span>#</span><span>Nome</span><span>Enviado em</span><span>Status</span></div>
@@ -246,6 +246,10 @@
             const nome = usuario.display_name || usuario.nome || 'Usuário';
             const avatar = usuario.avatar_url || 'https://cdn.discordapp.com/embed/avatars/0.png';
             const ultimaAtividade = usuario.last_seen ? formatDateTime(usuario.last_seen) : 'Sem atividade registrada';
+            const cargoAtual = usuario.cargo || 'Nenhum';
+            const cargos = ['Nenhum', 'VIP 1', 'VIP 2', 'VIP 3', 'VIP 4'];
+            const usuarioId = usuario.user_id || usuario.discord_id || usuario.id;
+            const campoIdentificador = usuario.user_id ? 'user_id' : usuario.discord_id ? 'discord_id' : 'id';
             return `
                 <div class="usuario-admin-item">
                     <img src="${avatar}" alt="Avatar de ${nome}">
@@ -254,6 +258,12 @@
                         <span>${usuario.discord_id || usuario.user_id || '-'}</span>
                         <small>${online ? 'Online agora' : `Visto em ${ultimaAtividade}`}</small>
                     </div>
+                    <label class="usuario-cargo-controle">
+                        <span>Cargo</span>
+                        <select class="usuario-cargo-select" data-usuario-id="${usuarioId || ''}" data-campo-id="${campoIdentificador}" data-cargo-anterior="${cargoAtual}" aria-label="Cargo de ${nome}">
+                            ${cargos.map(cargo => `<option value="${cargo}" ${cargoAtual === cargo ? 'selected' : ''}>${cargo}</option>`).join('')}
+                        </select>
+                    </label>
                     <span class="usuario-online-indicador ${online ? 'online' : ''}" title="${online ? 'Online agora' : 'Offline'}"></span>
                 </div>
             `;
@@ -289,6 +299,47 @@
             todosContainer.innerHTML = usuarios.length
                 ? usuarios.map(usuario => renderUsuarioAdmin(usuario, online.includes(usuario))).join('')
                 : '<p class="texto-vazio">Nenhum usuário registrado.</p>';
+
+            document.querySelectorAll('.usuario-cargo-select').forEach(select => {
+                select.addEventListener('change', async () => {
+                    const usuarioId = select.dataset.usuarioId;
+                    const campoIdentificador = select.dataset.campoId;
+                    const cargo = select.value === 'Nenhum' ? null : select.value;
+
+                    if (!usuarioId || !campoIdentificador) {
+                        alert('Não foi possível identificar este usuário.');
+                        select.value = select.dataset.cargoAnterior || 'Nenhum';
+                        return;
+                    }
+
+                    select.disabled = true;
+                    const { data: atualizados, error } = await supabaseClient
+                        .from(PRESENCA_TABELA)
+                        .update({ cargo })
+                        .eq(campoIdentificador, usuarioId)
+                        .select('*');
+
+                    select.disabled = false;
+
+                    if (error) {
+                        console.error('Erro ao atualizar cargo do usuário:', error);
+                        alert(`Erro ao atualizar cargo: ${error.message}`);
+                        await carregarUsuariosAdmin();
+                        return;
+                    }
+
+                    if (!atualizados || atualizados.length === 0) {
+                        alert('O usuário foi encontrado, mas o Supabase bloqueou a atualização do cargo.');
+                        await carregarUsuariosAdmin();
+                        return;
+                    }
+
+                    select.dataset.cargoAnterior = select.value;
+                    document.querySelectorAll(`[data-usuario-id="${usuarioId}"]`).forEach(outroSelect => {
+                        outroSelect.value = select.value;
+                    });
+                });
+            });
         };
 
         function switchId(tipo) {
