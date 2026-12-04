@@ -4,15 +4,61 @@
     <meta charset="UTF-8">
     <title>Admin - The Withered</title>
     <link rel="stylesheet" href="style.css">
+    <script>
+        window.alternarPainelAdmin = function(painel) {
+            const dom = globalThis.document;
+            const formularios = dom.getElementById('colunas-formularios');
+            const usuarios = dom.getElementById('painel-usuarios-admin');
+            const lixeira = dom.getElementById('painel-lixeira-admin');
+            const resumo = dom.getElementById('admin-resumo-superior');
+            const acoes = dom.querySelector('.admin-cabecalho-acoes');
+            const periodo = dom.getElementById('admin-periodo');
+            const atualizar = dom.getElementById('botao-atualizar-admin');
+            const menus = {
+                formularios: dom.getElementById('menu-formularios-admin'),
+                usuarios: dom.getElementById('menu-usuarios-admin'),
+                lixeira: dom.getElementById('menu-lixeira-admin')
+            };
+
+            if (formularios) formularios.style.display = painel === 'formularios' ? 'flex' : 'none';
+            if (usuarios) usuarios.style.display = painel === 'usuarios' ? 'block' : 'none';
+            if (lixeira) lixeira.style.display = painel === 'lixeira' ? 'block' : 'none';
+            if (resumo) resumo.style.display = painel === 'usuarios' ? 'none' : 'grid';
+            if (acoes) acoes.style.display = painel === 'usuarios' ? 'none' : 'flex';
+            if (atualizar) atualizar.style.display = painel === 'lixeira' ? 'none' : 'inline-flex';
+            if (periodo) {
+                const controle = periodo.closest('.admin-periodo-controle');
+                if (controle) controle.style.display = painel === 'formularios' ? 'flex' : 'none';
+            }
+
+            Object.values(menus).forEach(menu => menu?.classList.remove('ativo'));
+            if (menus[painel]) menus[painel].classList.add('ativo');
+
+            if (painel === 'usuarios' && typeof window.carregarUsuariosAdmin === 'function') {
+                window.carregarUsuariosAdmin();
+            }
+            if (painel === 'lixeira' && typeof window.carregarLixeiraAdmin === 'function') {
+                dom.getElementById('resumo-players-label').textContent = 'Players na lixeira';
+                dom.getElementById('resumo-staff-label').textContent = 'Staff na lixeira';
+                dom.getElementById('resumo-criancas-label').textContent = 'Crianças na lixeira';
+                window.carregarLixeiraAdmin();
+            }
+            if (painel === 'formularios') {
+                if (dom.getElementById('resumo-players-label')) dom.getElementById('resumo-players-label').textContent = 'Formulários de Players';
+                if (dom.getElementById('resumo-staff-label')) dom.getElementById('resumo-staff-label').textContent = 'Formulários de Staff';
+                if (dom.getElementById('resumo-criancas-label')) dom.getElementById('resumo-criancas-label').textContent = 'Formulários de Crianças';
+            }
+        };
+    </script>
 </head>
 <body class="corpo-painel admin-body">
     <div class="container-painel">
         <aside class="sidebar">
             <div class="logo-sidebar">Painel Administrativo</div>
             <a href="home.html" class="item-menu">Voltar ao Painel</a>
-            <a href="javascript:void(0)" id="menu-formularios-admin" class="item-menu ativo" onclick="alternarPainelAdmin('formularios')">Formulários Feitos</a>
-            <a href="javascript:void(0)" id="menu-usuarios-admin" class="item-menu" onclick="alternarPainelAdmin('usuarios')">Usuários</a>
-            <a href="javascript:void(0)" id="menu-lixeira-admin" class="item-menu" onclick="alternarPainelAdmin('lixeira')">Lixeira</a>
+            <a href="javascript:void(0)" id="menu-formularios-admin" class="item-menu ativo">Formulários Feitos</a>
+            <a href="javascript:void(0)" id="menu-usuarios-admin" class="item-menu">Usuários</a>
+            <a href="javascript:void(0)" id="menu-lixeira-admin" class="item-menu">Lixeira</a>
         </aside>
         
         <main class="conteudo-painel">
@@ -272,16 +318,17 @@
         }
 
         window.alternarPainelAdmin = function(painel) {
-            const formularios = document.getElementById('colunas-formularios');
-            const usuarios = document.getElementById('painel-usuarios-admin');
-            const lixeira = document.getElementById('painel-lixeira-admin');
-            const resumoSuperior = document.getElementById('admin-resumo-superior');
-            const periodoControl = document.querySelector('.admin-cabecalho-acoes');
+            const dom = globalThis.document;
+            const formularios = dom.getElementById('colunas-formularios');
+            const usuarios = dom.getElementById('painel-usuarios-admin');
+            const lixeira = dom.getElementById('painel-lixeira-admin');
+            const resumoSuperior = dom.getElementById('admin-resumo-superior');
+            const periodoControl = dom.querySelector('.admin-cabecalho-acoes');
             const periodoSelect = document.getElementByById('admin-periodo');
-            const botaoAtualizar = document.getElementById('botao-atualizar-admin');
-            const menuUsuarios = document.getElementById('menu-usuarios-admin');
-            const menuFormularios = document.getElementById('menu-formularios-admin');
-            const menuLixeira = document.getElementById('menu-lixeira-admin');
+            const botaoAtualizar = dom.getElementById('botao-atualizar-admin');
+            const menuUsuarios = dom.getElementById('menu-usuarios-admin');
+            const menuFormularios = dom.getElementById('menu-formularios-admin');
+            const menuLixeira = dom.getElementById('menu-lixeira-admin');
 
             if (painel === 'usuarios') {
                 formularios.style.display = 'none';
@@ -327,6 +374,50 @@
             menuUsuarios.classList.remove('ativo');
             menuFormularios.classList.add('ativo');
             menuLixeira.classList.remove('ativo');
+        };
+
+        window.alternarPainelAdmin = function(painel) {
+            const dom = globalThis.document;
+            const formularios = dom.getElementById('colunas-formularios');
+            const usuarios = dom.getElementById('painel-usuarios-admin');
+            const lixeira = dom.getElementById('painel-lixeira-admin');
+            const resumo = dom.getElementById('admin-resumo-superior');
+            const cabecalhoAcoes = dom.querySelector('.admin-cabecalho-acoes');
+            const periodo = dom.getElementById('admin-periodo');
+            const atualizar = dom.getElementById('botao-atualizar-admin');
+            const links = {
+                usuarios: dom.getElementById('menu-usuarios-admin'),
+                formularios: dom.getElementById('menu-formularios-admin'),
+                lixeira: dom.getElementById('menu-lixeira-admin')
+            };
+
+            if (formularios) formularios.style.display = painel === 'formularios' ? 'flex' : 'none';
+            if (usuarios) usuarios.style.display = painel === 'usuarios' ? 'block' : 'none';
+            if (lixeira) lixeira.style.display = painel === 'lixeira' ? 'block' : 'none';
+            if (resumo) resumo.style.display = painel === 'usuarios' ? 'none' : 'grid';
+            if (cabecalhoAcoes) cabecalhoAcoes.style.display = painel === 'usuarios' ? 'none' : 'flex';
+
+            if (periodo) {
+                const controle = periodo.closest('.admin-periodo-controle');
+                if (controle) controle.style.display = painel === 'formularios' ? 'flex' : 'none';
+            }
+            if (atualizar) atualizar.style.display = painel === 'lixeira' ? 'none' : 'inline-flex';
+
+            Object.values(links).forEach(link => link?.classList.remove('ativo'));
+            if (links[painel]) links[painel].classList.add('ativo');
+
+            if (painel === 'usuarios') {
+                window.carregarUsuariosAdmin();
+            } else if (painel === 'lixeira') {
+                dom.getElementById('resumo-players-label').textContent = 'Players na lixeira';
+                dom.getElementById('resumo-staff-label').textContent = 'Staff na lixeira';
+                dom.getElementById('resumo-criancas-label').textContent = 'Crianças na lixeira';
+                window.carregarLixeiraAdmin();
+            } else {
+                dom.getElementById('resumo-players-label').textContent = 'Formulários de Players';
+                dom.getElementById('resumo-staff-label').textContent = 'Formulários de Staff';
+                dom.getElementById('resumo-criancas-label').textContent = 'Formulários de Crianças';
+            }
         };
 
         function renderUsuarioAdmin(usuario, online) {
@@ -506,8 +597,27 @@
         }
 
         window.onload = async function() {
+            if (window.location.hash) {
+                history.replaceState(null, '', window.location.pathname + window.location.search);
+            }
+
+            const abasAdmin = [
+                ['menu-formularios-admin', 'formularios'],
+                ['menu-usuarios-admin', 'usuarios'],
+                ['menu-lixeira-admin', 'lixeira']
+            ];
+            abasAdmin.forEach(([id, painel]) => {
+                const link = document.getElementById(id);
+                if (!link) return;
+                link.addEventListener('click', event => {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    window.alternarPainelAdmin(painel);
+                });
+            });
+
             document.getElementById('botao-atualizar-admin')?.addEventListener('click', carregarFormularios);
-            const periodoSelect = document.getElementById('admin-periodo');
+            const periodoSelect = dom.getElementById('admin-periodo');
             if (periodoSelect) {
                 periodoSelect.value = periodoFormularios;
                 periodoSelect.addEventListener('change', () => {
