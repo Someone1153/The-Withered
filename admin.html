@@ -197,6 +197,7 @@
                                 <option value="Em atendimento">Em atendimento</option>
                                 <option value="Fechado">Fechados</option>
                             </select>
+                            <select id="admin-tickets-filtro-categoria" class="admin-periodo-select admin-tickets-filtro-categoria" aria-label="Filtrar tickets por categoria"></select>
                             <button type="button" id="admin-tickets-atualizar-btn" class="admin-refresh-btn">
                                 <span aria-hidden="true">↻</span>
                                 Atualizar
@@ -205,8 +206,6 @@
                     </div>
 
                     <div id="admin-tickets-usuario-resumo" class="admin-tickets-usuario-resumo" style="display: none;"></div>
-
-                    <div id="admin-tickets-categorias-strip" class="admin-tickets-categorias-strip" aria-label="Categorias de tickets"></div>
 
                     <div id="admin-tickets-workspace" class="admin-tickets-workspace">
                         <div class="admin-tickets-lista-col">
@@ -219,7 +218,7 @@
                             <div id="admin-tickets-chat-vazio" class="admin-tickets-chat-vazio">
                                 <span class="tickets-welcome-badge">Staff Desk • The Withered</span>
                                 <h3>Selecione um ticket para responder</h3>
-                                <p>Os chats estão organizados pelas 6 categorias ao lado. Clique em qualquer atendimento para ver o histórico e responder.</p>
+                                <p>Use os filtros de categoria e status para encontrar um atendimento. Clique em qualquer ticket para ver o histórico e responder.</p>
                             </div>
 
                             <div id="admin-tickets-chat-ativo" class="admin-tickets-chat-ativo" style="display: none;">
@@ -1586,6 +1585,14 @@
                 renderTicketsAdminWorkspace();
             });
 
+            document.getElementById('admin-tickets-filtro-categoria')?.addEventListener('change', e => {
+                categoriaAdminFiltro = e.target.value;
+                if (categoriaAdminFiltro !== 'todas') {
+                    categoriasAdminColapsadas.delete(categoriaAdminFiltro);
+                }
+                renderTicketsAdminWorkspace();
+            });
+
             document.getElementById('admin-tickets-atualizar-btn')?.addEventListener('click', async () => {
                 await window.carregarTicketsAdmin();
                 if (ticketAdminSelecionadoId) {
@@ -1632,48 +1639,25 @@
             badge.style.display = abertos > 0 ? 'inline-flex' : 'none';
         }
 
-        function renderStripCategoriasAdmin() {
-            const strip = document.getElementById('admin-tickets-categorias-strip');
-            if (!strip) return;
+        function renderFiltroCategoriaAdmin() {
+            const select = document.getElementById('admin-tickets-filtro-categoria');
+            if (!select) return;
 
             const totalAtivos = ticketsAdminLista.filter(t => t.status !== 'Fechado').length;
-
-            const cardsHtml = CATEGORIAS_TICKETS_ADMIN.map(cat => {
+            const opcoesHtml = CATEGORIAS_TICKETS_ADMIN.map(cat => {
                 const daCategoria = ticketsAdminLista.filter(t => t.categoria === cat.id);
                 const ativosCat = daCategoria.filter(t => t.status !== 'Fechado').length;
-                const ativo = categoriaAdminFiltro === cat.id;
 
                 return `
-                    <button type="button" class="admin-cat-strip-card ${ativo ? 'ativo' : ''}" data-cat="${escapeHtmlAdmin(cat.id)}" style="--cat-color: ${cat.cor};">
-                        <span class="admin-cat-strip-icone">${cat.icone}</span>
-                        <div class="admin-cat-strip-info">
-                            <strong>${escapeHtmlAdmin(cat.nome)}</strong>
-                            <span>${ativosCat} ativo${ativosCat === 1 ? '' : 's'} • ${daCategoria.length} total</span>
-                        </div>
-                    </button>
+                    <option value="${escapeHtmlAdmin(cat.id)}">${cat.icone} ${escapeHtmlAdmin(cat.nome)} — ${ativosCat} ativo${ativosCat === 1 ? '' : 's'} • ${daCategoria.length} total</option>
                 `;
             }).join('');
 
-            strip.innerHTML = `
-                <button type="button" class="admin-cat-strip-card ${categoriaAdminFiltro === 'todas' ? 'ativo' : ''}" data-cat="todas" style="--cat-color: #6d28d9;">
-                    <span class="admin-cat-strip-icone">🗂️</span>
-                    <div class="admin-cat-strip-info">
-                        <strong>Todas as categorias</strong>
-                        <span>${totalAtivos} ativo${totalAtivos === 1 ? '' : 's'} • ${ticketsAdminLista.length} total</span>
-                    </div>
-                </button>
-                ${cardsHtml}
+            select.innerHTML = `
+                <option value="todas">Todas as categorias — ${totalAtivos} ativo${totalAtivos === 1 ? '' : 's'} • ${ticketsAdminLista.length} total</option>
+                ${opcoesHtml}
             `;
-
-            strip.querySelectorAll('.admin-cat-strip-card').forEach(btn => {
-                btn.addEventListener('click', () => {
-                    categoriaAdminFiltro = btn.dataset.cat;
-                    if (categoriaAdminFiltro !== 'todas') {
-                        categoriasAdminColapsadas.delete(categoriaAdminFiltro);
-                    }
-                    renderTicketsAdminWorkspace();
-                });
-            });
+            select.value = categoriaAdminFiltro;
         }
 
         window.abrirTicketsDoUsuarioAdmin = async function(termo) {
@@ -1807,7 +1791,7 @@
 
         function renderTicketsAdminWorkspace() {
             renderResumoBuscaUsuarioAdmin();
-            renderStripCategoriasAdmin();
+            renderFiltroCategoriaAdmin();
             const container = document.getElementById('admin-tickets-lista-grupos');
             if (!container) return;
 
