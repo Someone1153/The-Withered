@@ -15,41 +15,98 @@
         </aside>
         
         <main class="conteudo-painel">
-            <div class="admin-wrapper-global" style="width: 100%; max-width: 1600px; margin: 0 auto; padding: 20px;">
-                <h2 style="color: #fff; margin-bottom: 10px;">Painel Administrativo</h2>
+            <div class="admin-wrapper-global">
+                <header class="admin-painel-cabecalho">
+                    <div>
+                        <h2>Painel Administrativo</h2>
+                        <p>Visualize e gerencie os formulários enviados pelos usuários.</p>
+                    </div>
+                    <div class="admin-cabecalho-acoes">
+                        <span class="admin-atualizacao">Atualização 7 dias</span>
+                        <button type="button" id="botao-atualizar-admin" class="admin-refresh-btn" aria-label="Atualizar painel">
+                            <span aria-hidden="true">↻</span>
+                            Atualizar
+                        </button>
+                    </div>
+                </header>
+
+                <section class="admin-resumo-grid" aria-label="Resumo de formulários">
+                    <article class="admin-resumo-card">
+                        <span class="admin-resumo-icone admin-resumo-players" aria-hidden="true">♟</span>
+                        <div>
+                            <strong id="resumo-players">0</strong>
+                            <span>Formulários de Players</span>
+                        </div>
+                        <span class="admin-resumo-sparkline" aria-hidden="true"></span>
+                    </article>
+                    <article class="admin-resumo-card">
+                        <span class="admin-resumo-icone admin-resumo-staff" aria-hidden="true">▣</span>
+                        <div>
+                            <strong id="resumo-staff">0</strong>
+                            <span>Formulários de Staff</span>
+                        </div>
+                        <span class="admin-resumo-sparkline" aria-hidden="true"></span>
+                    </article>
+                    <article class="admin-resumo-card">
+                        <span class="admin-resumo-icone admin-resumo-criancas" aria-hidden="true">☻</span>
+                        <div>
+                            <strong id="resumo-criancas">0</strong>
+                            <span>Formulários de Crianças</span>
+                        </div>
+                        <span class="admin-resumo-sparkline" aria-hidden="true"></span>
+                    </article>
+                </section>
                 
-                <div id="colunas-formularios" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px; margin-top: 20px; width: 100%;">
+                <div id="colunas-formularios" class="admin-colunas-formularios">
                     <div class="coluna-formularios" id="col-players">
                         <div class="admin-coluna-cabecalho">
-                            <h3>Players</h3>
-                            <label class="admin-switch" title="Abrir ou fechar formulário de Players">
-                                <input type="checkbox" id="switch-players" onchange="confirmarEstadoFormulario('Players', this)">
-                                <span class="admin-switch-slider"></span>
-                            </label>
-                            <button type="button" class="admin-enviar-finais-btn" onclick="enviarRespostasFinais('formulario_players')">Enviar respostas finais</button>
+                            <div class="admin-coluna-titulo">
+                                <span class="admin-coluna-icone">♟</span>
+                                <div><h3>Players</h3><span id="total-players">0 total</span></div>
+                            </div>
+                            <div class="admin-coluna-acoes">
+                                <label class="admin-switch" title="Abrir ou fechar formulário de Players">
+                                    <input type="checkbox" id="switch-players" onchange="confirmarEstadoFormulario('Players', this)">
+                                    <span class="admin-switch-slider"></span>
+                                </label>
+                                <button type="button" class="admin-enviar-finais-btn" onclick="enviarRespostasFinais('formulario_players')">Ver todos →</button>
+                            </div>
                         </div>
+                        <div class="admin-lista-cabecalho"><span>#</span><span>Nome</span><span>Enviado em</span><span>Status</span></div>
                         <div id="lista-players"></div>
                     </div>
                     <div class="coluna-formularios" id="col-staff">
                         <div class="admin-coluna-cabecalho">
-                            <h3>Staff</h3>
-                            <label class="admin-switch" title="Abrir ou fechar formulário de Staff">
-                                <input type="checkbox" id="switch-staff" onchange="confirmarEstadoFormulario('Staff', this)">
-                                <span class="admin-switch-slider"></span>
-                            </label>
-                            <button type="button" class="admin-enviar-finais-btn" onclick="enviarRespostasFinais('formulario_staff')">Enviar respostas finais</button>
+                            <div class="admin-coluna-titulo">
+                                <span class="admin-coluna-icone">▣</span>
+                                <div><h3>Staff</h3><span id="total-staff">0 total</span></div>
+                            </div>
+                            <div class="admin-coluna-acoes">
+                                <label class="admin-switch" title="Abrir ou fechar formulário de Staff">
+                                    <input type="checkbox" id="switch-staff" onchange="confirmarEstadoFormulario('Staff', this)">
+                                    <span class="admin-switch-slider"></span>
+                                </label>
+                                <button type="button" class="admin-enviar-finais-btn" onclick="enviarRespostasFinais('formulario_staff')">Ver todos →</button>
+                            </div>
                         </div>
+                        <div class="admin-lista-cabecalho"><span>#</span><span>Nome</span><span>Enviado em</span><span>Status</span></div>
                         <div id="lista-staff"></div>
                     </div>
                     <div class="coluna-formularios" id="col-criancas">
                         <div class="admin-coluna-cabecalho">
-                            <h3>Crianças</h3>
-                            <label class="admin-switch" title="Abrir ou fechar formulário de Crianças">
-                                <input type="checkbox" id="switch-criancas" onchange="confirmarEstadoFormulario('Crianças', this)">
-                                <span class="admin-switch-slider"></span>
-                            </label>
-                            <button type="button" class="admin-enviar-finais-btn" onclick="enviarRespostasFinais('formulario_criancas')">Enviar respostas finais</button>
+                            <div class="admin-coluna-titulo">
+                                <span class="admin-coluna-icone">☻</span>
+                                <div><h3>Crianças</h3><span id="total-criancas">0 total</span></div>
+                            </div>
+                            <div class="admin-coluna-acoes">
+                                <label class="admin-switch" title="Abrir ou fechar formulário de Crianças">
+                                    <input type="checkbox" id="switch-criancas" onchange="confirmarEstadoFormulario('Crianças', this)">
+                                    <span class="admin-switch-slider"></span>
+                                </label>
+                                <button type="button" class="admin-enviar-finais-btn" onclick="enviarRespostasFinais('formulario_criancas')">Ver todos →</button>
+                            </div>
                         </div>
+                        <div class="admin-lista-cabecalho"><span>#</span><span>Nome</span><span>Enviado em</span><span>Status</span></div>
                         <div id="lista-criancas"></div>
                     </div>
                 </div>
@@ -311,6 +368,7 @@
         }
 
         window.onload = async function() {
+            document.getElementById('botao-atualizar-admin')?.addEventListener('click', carregarFormularios);
             try {
                 const { data: { session } } = await supabaseClient.auth.getSession();
                 
@@ -746,6 +804,13 @@
             // Adiciona os registros de formulario_criancas diretamente na lista de Crianças.
             criancas.push(...criancasData.map(item => ({ ...item, __table: 'formulario_criancas' })));
 
+            document.getElementById('resumo-players').textContent = players.length;
+            document.getElementById('resumo-staff').textContent = staff.length;
+            document.getElementById('resumo-criancas').textContent = criancas.length;
+            document.getElementById('total-players').textContent = `${players.length} total`;
+            document.getElementById('total-staff').textContent = `${staff.length} total`;
+            document.getElementById('total-criancas').textContent = `${criancas.length} total`;
+
             function renderList(container, items) {
                 if (!container) return;
                 if (!items || items.length === 0) {
@@ -767,14 +832,24 @@
                             : statusIndicador === 'Aguardando entrevista'
                                 ? 'admin-indicador-aguardando-entrevista'
                                 : 'admin-indicador-analise';
+                    const statusPillClasse = statusIndicador === 'Aprovado'
+                        ? 'admin-status-aprovado'
+                        : statusIndicador === 'Recusado'
+                            ? 'admin-status-recusado'
+                            : statusIndicador === 'Aguardando entrevista'
+                                ? 'admin-status-aguardando'
+                                : 'admin-status-analise';
 
                     const row = document.createElement('div');
                     row.className = `admin-compact-row${decisaoSalva ? ' admin-row-decisao-salva' : ''}`;
                     row.innerHTML = `
-                        <span style="min-width:30px; font-weight:700; color:#c8d2ff">${numero}</span>
-                        <span style="flex:1; font-weight:600; color:#fff; overflow:hidden; text-overflow:ellipsis; padding-right:10px;">${nome}</span>
-                        <span style="color:#a3a3a3; font-size:0.85rem; white-space:nowrap;">${dataEnvio}</span>
-                        <span class="admin-leitura-indicador ${indicadorClasse}" title="${decisaoSalva ? `Decisão salva: ${statusIndicador}` : 'Ainda não lido'}" aria-label="${decisaoSalva ? `Decisão salva: ${statusIndicador}` : 'Ainda não lido'}"></span>
+                        <span class="admin-row-numero">${numero}</span>
+                        <span class="admin-row-nome">${nome}</span>
+                        <span class="admin-row-data">${dataEnvio}</span>
+                        <span class="admin-row-status ${statusPillClasse}" title="${decisaoSalva ? `Decisão salva: ${statusIndicador}` : 'Ainda não lido'}">
+                            <i class="admin-leitura-indicador ${indicadorClasse}"></i>
+                            ${statusIndicador}
+                        </span>
                     `;
                     row.addEventListener('click', () => abrirModalAdmin(form));
                     container.appendChild(row);
