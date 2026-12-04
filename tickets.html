@@ -155,9 +155,8 @@
 
             <form id="form-novo-ticket" class="form-novo-ticket">
                 <div class="campo-modal-ticket">
-                    <label>Categoria do atendimento</label>
-                    <div id="seletor-categorias-modal" class="seletor-categorias-modal"></div>
-                    <input type="hidden" id="novo-ticket-categoria" value="Suporte geral" required>
+                    <label for="novo-ticket-categoria">Categoria do atendimento</label>
+                    <select id="novo-ticket-categoria" class="ticket-select-categoria" required></select>
                 </div>
 
                 <div class="campo-modal-ticket">
@@ -355,30 +354,13 @@
         }
 
         function renderSeletorModal(categoriaPadrao = 'Suporte geral') {
-            const container = document.getElementById('seletor-categorias-modal');
-            const inputHidden = document.getElementById('novo-ticket-categoria');
-            if (!container || !inputHidden) return;
+            const select = document.getElementById('novo-ticket-categoria');
+            if (!select) return;
 
-            inputHidden.value = categoriaPadrao;
-            container.innerHTML = CATEGORIAS_TICKETS.map(cat => `
-                <button
-                    type="button"
-                    class="modal-cat-chip ${cat.id === categoriaPadrao ? 'selecionado' : ''}"
-                    data-categoria="${escapeHtml(cat.id)}"
-                    style="--cat-color: ${cat.cor};"
-                >
-                    <span>${cat.icone}</span>
-                    <span>${escapeHtml(cat.nome)}</span>
-                </button>
-            `).join('');
-
-            container.querySelectorAll('.modal-cat-chip').forEach(chip => {
-                chip.addEventListener('click', () => {
-                    container.querySelectorAll('.modal-cat-chip').forEach(c => c.classList.remove('selecionado'));
-                    chip.classList.add('selecionado');
-                    inputHidden.value = chip.dataset.categoria;
-                });
-            });
+            select.innerHTML = CATEGORIAS_TICKETS.map(cat =>
+                `<option value="${escapeHtml(cat.id)}">${cat.icone} ${escapeHtml(cat.nome)}</option>`
+            ).join('');
+            select.value = categoriaPadrao;
         }
 
         function filtrarTicketsLista() {
